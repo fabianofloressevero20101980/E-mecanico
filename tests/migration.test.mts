@@ -46,3 +46,56 @@ test('Migração isolada, sem reescrever v1, mantém relatos e ignora referênci
     catalog.splice(0, catalog.length, ...original)
   }
 })
+
+test('Migração interrompida retoma sem sobrescrever dados e mantém o perfil de teste separado', () => {
+  const truck = { id: 'custom', model: 'Exemplo' }
+  const db = new Map([
+    ['eixo3d.teste.1.trucks', JSON.stringify([truck])],
+    ['eixo3d.teste.1.active', JSON.stringify(truck.id)],
+    [
+      'eixo3d.teste.1.cases',
+      JSON.stringify([
+        {
+          id: 'sim',
+          truck,
+          simulated: true,
+          risk: true,
+          scene: 0,
+          part: 0,
+          symptom: 'Temperatura alta',
+        },
+      ]),
+    ],
+  ])
+  const storage = {
+    getItem: (key: string) => db.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      db.set(key, value)
+    },
+  }
+  assert.throws(() =>
+    migrate(
+      {
+        ...storage,
+        setItem: (key: string, value: string) => {
+          if (key.endsWith('.cases')) throw Error('Espaço esgotado')
+          db.set(key, value)
+        },
+      },
+      true,
+    ),
+  )
+  assert.equal(db.get('eixo3d.teste.2.migrated'), undefined)
+  const saved = db.get('eixo3d.teste.2.trucks')!
+  db.set('eixo3d.teste.2.trucks', saved.replace('Exemplo', 'Mantido'))
+  migrate(storage, true)
+  const [v] = JSON.parse(db.get('eixo3d.teste.2.trucks')!)
+  assert.equal(v.origin, 'demo')
+  assert.equal(v.model, 'Mantido')
+  const [c] = JSON.parse(db.get('eixo3d.teste.2.cases')!)
+  assert.equal(c.partId, null)
+  assert.equal(c.guided, true)
+  assert.equal(c.simulated, true)
+  assert.equal(c.symptomId, 'heat')
+  assert.equal(db.get('eixo3d.2.cases'), undefined)
+})

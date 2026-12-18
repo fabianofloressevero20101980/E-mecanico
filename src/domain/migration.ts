@@ -34,7 +34,11 @@ export function migrate(storage: Pick<Storage, 'getItem' | 'setItem'>, trial: bo
   const target = base + '2.'
   if (storage.getItem(target + 'migrated')) return
   const load = (k: string) => JSON.parse(storage.getItem(base + '1.' + k) ?? 'null')
-  const trucks: Truck[] = (load('trucks') ?? []).map((t: OldTruck) => migrateTruck(t, trial))
+  const source = load('trucks') ?? []
+  if (!Array.isArray(source)) throw Error('Garagem inválida')
+  const trucks: Truck[] = source.map((t: OldTruck) => migrateTruck(t, trial))
+  if (new Set(trucks.map((t) => t.id)).size !== trucks.length)
+    throw Error('Identificação de veículo duplicada')
   const cases = (load('cases') ?? []).map((c: OldCase) => migrateCase(c, trial))
   if (!trucks.length) trucks.push(...examples)
   else if (!trucks.some((t) => t.id === 'demo-iveco'))

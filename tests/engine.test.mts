@@ -40,3 +40,29 @@ test('Fluxo frontal mascara ventilação mas não recupera circulação. Alerta 
   assert.equal(advance(s), s)
   assert.equal(tune(s, { damage: 0 }), s)
 })
+import { pair, review, puzzle, candidates } from '../src/simulation/exercise.ts'
+import { probes } from '../src/simulation/engine.ts'
+test('Cada desafio distingue uma única hipótese e compara a evidência com a referência', () => {
+  for (const id of Object.keys(faults) as Fault[]) {
+    const { system, test: decisive } = faults[id]
+    const available = probes[system]
+    const measured = available.filter((k) => Math.abs(pair(id, k).first.delta) > 0.01)
+    assert.deepEqual(measured, [decisive])
+    const other = available.find((k) => k !== decisive)!
+    const alternative = candidates(system).find((f) => f !== id)!
+    assert.equal(review(id, id, decisive, available).supported, true)
+    assert.equal(review(id, alternative, other, available).correct, false)
+    assert.equal(review(id, id, other, available).supported, false)
+    assert.throws(() => review(id, id, decisive, [decisive, decisive]))
+    assert.ok(candidates(system).includes(puzzle(system, 1)))
+  }
+})
+test('Efeito da demanda e do ar frontal nos pares de ensaios', () => {
+  const fan = pair('fan', 'air')
+  assert.ok(fan.first.observed < fan.second.observed)
+  const filter = pair('restriction', 'flow')
+  assert.ok(filter.first.delta < filter.second.delta)
+  const sensor = pair('sensor', 'signal')
+  assert.ok(Math.abs(sensor.first.delta - sensor.second.delta) < 1e-8)
+  assert.throws(() => pair('ground', 'air'))
+})

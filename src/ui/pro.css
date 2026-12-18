@@ -292,3 +292,22 @@ body:has(.dark){background:#0d1117}
 .breakdown button b{text-align:left;overflow-wrap:anywhere}
 .metrics button[aria-expanded=true]{border-color:var(--teal);background:var(--pale)}
 .metrics strong{overflow-wrap:anywhere}
+.testPair{margin-top:20px}
+.testPair .readouts{margin:8px 0}
+.testPair b{display:block;font:750 22px Manrope}
+.challenge .controls small{display:block;margin-top:12px}
+.challenge .controls label{margin-bottom:18px}
+.challenge .controls select{width:100%;min-width:0}
+.challenge .buttonRow{flex-wrap:wrap}
+.challenge .buttonRow button:disabled{opacity:.55}
+.pro .challenge h2{font-size:clamp(18px,2vw,22px);line-height:1.35}
+.pro .challenge .testPair small{font-size:12px}
+
+.principle{margin-top:20px;padding-top:15px;border-top:1px solid var(--line)}
+.principle summary,.principle a{color:var(--teal);cursor:pointer;font-size:14px;font-weight:600}
+.principle a{display:block;margin:10px 0;text-decoration:underline}
+@media(max-width:600px){
+ .pro .intro:has(+.bench){flex-direction:column;align-items:stretch;gap:12px}
+ .pro .intro:has(+.bench) .buttonRow{margin:0;flex-wrap:wrap}
+ .pro .intro:has(+.bench) .buttonRow button{white-space:normal;flex:1}
+}

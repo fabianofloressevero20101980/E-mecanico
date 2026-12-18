@@ -45,6 +45,10 @@ try {
   await txt('Painel da frota').waitFor()
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
   await shot('painel')
+  const stale = await ctx.newPage()
+  await stale.goto('http://127.0.0.1:3491/')
+  await stale.getByText('Novo checklist', { exact: true }).click()
+  await stale.getByText('Personalizar', { exact: true }).click()
   for (const w of [1200, 1080, 941, 800, 540, 320, 390]) await width(w)
   await shot('celular')
   await p.getByLabel('Alternar tema').click()
@@ -68,6 +72,14 @@ try {
   await click('Incluir item')
   await click('Salvar modelo')
   await txt('Modelo salvo').waitFor()
+  const conflict = stale.waitForEvent('dialog').then(async (d) => {
+    await d.dismiss()
+    assert.match(d.message(), /Outra aba alterou os dados/)
+  })
+  await stale.getByText('Salvar modelo', { exact: true }).click()
+  await conflict
+  await stale.close()
+
   await p.getByLabel('Quilometragem (km)').fill('400')
   for (const row of await $('.finding select').all()) await row.selectOption('observed')
   await $('.finding select').first().selectOption('critical')
@@ -92,7 +104,10 @@ try {
   await ctx.setOffline(true)
   await p.reload({ waitUntil: 'domcontentloaded' })
   await txt('Painel da frota').waitFor()
-  await $('.dock').getByText('Prontuário').click()
+  await click('Inspeções pendentes')
+  assert.match(await $('.breakdown').innerText(), /Iveco S-Way/)
+  assert.match(await $('.dashboard .caution').innerText(), /Iveco S-Way/)
+  await $('.breakdown > button').first().click()
   await txt('OS-EXEMPLO').click()
   assert.equal(await $('details.event[open] .photos button img').count(), 1)
   await click('Editar ou encerrar')
@@ -102,6 +117,10 @@ try {
   await txt('OS-EXEMPLO').waitFor()
   assert.match(await $('.balance').innerText(), /191,00/)
   await $('.dock button').first().click()
+  await click('Custo realizado')
+  assert.match(await $('.breakdown').innerText(), /191,00/)
+  assert.equal(await $('.dashboard .caution').count(), 0)
+  await click('Custo realizado')
   await p.getByLabel('Foto do veículo').setInputFiles('public/icone-192.png')
   await $('.mapping').waitFor()
   await $('.mapping').click({ position: { x: 105, y: 105 } })
@@ -118,6 +137,30 @@ try {
   await width(1440, 960)
   await p.evaluate(() => window.scrollTo(0, 0))
   await shot('lab')
+  await click('Como interpretar os índices')
+  await txt('OpenStax · College Physics 2e, seção 14.6').waitFor()
+  await click('Desafio de diagnóstico')
+  await width(320, 755)
+  await click('Fluxo na colmeia')
+  await p.getByRole('combobox', { name: 'Hipótese' }).selectOption('fan')
+  await p.getByLabel('Evidência principal').selectOption('air')
+  assert.ok(await txt('Conferir hipótese').isDisabled())
+  await click('Vazão da bomba')
+  await click('Resposta da válvula')
+  const rows = await $('.testPair').all()
+  const changed = []
+  for (const row of rows) changed.push(!(await row.innerText()).includes('Δ 0'))
+  const winner = changed.indexOf(true)
+  assert.ok(winner >= 0)
+  await p.getByRole('combobox', { name: 'Hipótese' }).selectOption(['fan', 'pump', 'valve'][winner])
+  await p.getByLabel('Evidência principal').selectOption(['air', 'circulation', 'opening'][winner])
+  await click('Conferir hipótese')
+  await txt('Hipótese e evidência corretas.').waitFor()
+  await width(1440, 960)
+  await p.evaluate(() => window.scrollTo(0, 0))
+  await shot('desafio')
+  await click('Examinar na bancada 3D')
+  await txt('Desafio de diagnóstico').waitFor()
   await click('Modelos 3D')
   const geometry = Buffer.from(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]).buffer)
   const json = {
@@ -138,6 +181,31 @@ try {
     name: 'exemplo.gltf',
     mimeType: 'model/gltf+json',
     buffer: Buffer.from(JSON.stringify(json)),
+  })
+  await txt('Restaurar vista').waitFor()
+  await click('Restaurar vista')
+  const external = { ...json, buffers: [{ byteLength: 36, uri: 'load.bin' }] }
+  await p.getByLabel('Abrir modelo').setInputFiles({
+    name: 'externo.gltf',
+    mimeType: 'model/gltf+json',
+    buffer: Buffer.from(JSON.stringify(external)),
+  })
+  await txt('Recursos externos bloqueados. Exporte o arquivo com dados incorporados.').waitFor()
+  const encoded = JSON.stringify({ ...json, buffers: [{ byteLength: 36 }] })
+  const definition = Buffer.from(encoded.padEnd(Math.ceil(encoded.length / 4) * 4))
+  const header = Buffer.alloc(20)
+  header.writeUInt32LE(0x46546c67, 0)
+  header.writeUInt32LE(2, 4)
+  header.writeUInt32LE(28 + definition.length + geometry.length, 8)
+  header.writeUInt32LE(definition.length, 12)
+  header.writeUInt32LE(0x4e4f534a, 16)
+  const bin = Buffer.alloc(8)
+  bin.writeUInt32LE(geometry.length, 0)
+  bin.writeUInt32LE(0x004e4942, 4)
+  await p.getByLabel('Abrir modelo').setInputFiles({
+    name: 'exemplo.glb',
+    mimeType: 'model/gltf-binary',
+    buffer: Buffer.concat([header, definition, bin, geometry]),
   })
   await txt('Restaurar vista').waitFor()
   await click('Garagem')
