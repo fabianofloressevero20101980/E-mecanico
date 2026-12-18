@@ -22,6 +22,16 @@ Acesse http://127.0.0.1:3000 no mesmo computador. Para acesso no celular, sirva 
 
 O primeiro acesso depende de conexão. Quando o navegador instalar o service worker, as telas, ilustrações e modelos ficam no cache local enquanto houver espaço e permissão. No Android, abra o menu do navegador e use Instalar aplicativo. No Safari do iPhone, use Compartilhar e Adicionar à Tela de Início. A opção depende do sistema, do navegador e da sessão. O link privado do ambiente de desenvolvimento não é uma publicação em loja.
 
+## Versão de teste
+
+Execute `npm run build:teste` e sirva `dist-teste` na raiz de uma origem HTTPS exclusiva. O aplicativo abre no simulador. A garagem e o histórico usam chaves próprias. A compilação normal continua abrindo no catálogo.
+
+Escolha Perda de força, Partida lenta ou Temperatura alta. Toque em Iniciar simulação. Nos dois primeiros casos, experimente respostas diferentes e abra a peça ilustrativa no resumo. O alerta de temperatura leva diretamente à orientação de segurança. Ao salvar o caso, o histórico e o arquivo exportado identificam a simulação. O contador considera casos distintos salvos, mesmo que o usuário repita um deles.
+
+Para gerar uma cópia independente, execute `npm run build:local` e abra `dist-teste-local/Eixo-3D-Teste.html` em um navegador que execute JavaScript em arquivos locais. Imagens, fontes e modelos estão incluídos. Nesta cópia, os dados duram somente até fechar ou recarregar a aba. Baixe os relatos que quiser guardar. O visualizador de arquivos de alguns celulares não executa aplicativos HTML.
+
+Após compilar a cópia independente, use `npm run test:local` para exercitar o HTML em memória no Chromium offline. O teste usa dimensões de tela de 320 a 1440 pixels e verifica os três casos, os alertas, o download, a seleção de peças, a rotação e a alternativa 2D.
+
 ## Roteiro de demonstração
 
 1. Em Catálogo 3D, selecione o marcador 2 do filtro de ar, isole o elemento filtrante e gire a peça. Volte ao conjunto e alterne as duas vistas.

@@ -1754,3 +1754,369 @@ textarea {
     padding: 4px 6px;
   }
 }
+
+/* Simulador da edição de teste. */
+.trialNav {
+  gap: clamp(14px, 2vw, 36px);
+}
+.trial .intro {
+  justify-content: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.trial .tag {
+  font-size: 14px;
+  color: #006d62;
+  padding: 8px 12px;
+}
+.trial .tag svg {
+  width: 16px;
+  height: 16px;
+}
+.trialGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(350px, 31vw, 460px);
+  gap: 22px;
+  min-height: clamp(500px, 38vw, 560px);
+}
+.demoModel {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+.demoModel .stage:not(.full) {
+  height: 100%;
+  border-radius: 17px 17px 0 0;
+}
+.modelLink {
+  min-height: 60px;
+  color: white;
+  padding: 0 23px;
+  border-top: 1px solid #ffffff26;
+  border-radius: 0 0 17px 17px;
+  background: #102132;
+  justify-content: flex-start;
+  font-size: 16px;
+  gap: 10px;
+}
+.modelLink:hover {
+  background: #162e43;
+}
+.modelLink span {
+  color: #87eddb;
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 650;
+}
+.scenarios {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: clamp(20px, 2vw, 30px);
+}
+.scenarios h2 {
+  font-size: 22px;
+}
+.scenarios small {
+  font-size: 14px;
+}
+.scenarios .spread small {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.caseOptions {
+  flex: 1;
+  display: grid;
+  gap: 12px;
+}
+.caseOptions button {
+  text-align: left;
+  justify-content: flex-start;
+  padding: 14px;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.caseOptions button:hover {
+  border-color: var(--teal);
+}
+.caseOptions [aria-pressed='true'] {
+  background: #f0fbf8;
+  border-color: var(--teal);
+  box-shadow: inset 0 0 0 1px var(--teal);
+}
+.caseIcon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 12px;
+  background: #d7f4ed;
+  color: #007a6c;
+  display: grid;
+  place-items: center;
+}
+.caseIcon svg {
+  width: 24px;
+  height: 24px;
+}
+.caseOptions button:nth-child(2) .caseIcon {
+  background: #e7effe;
+  color: #315fa8;
+}
+.caseOptions button:nth-child(3) .caseIcon {
+  background: #ffede3;
+  color: #b74915;
+}
+.caseText b {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  gap: 5px;
+  letter-spacing: -0.025em;
+  margin-bottom: 4px;
+  font-weight: 670;
+}
+.caseText b svg {
+  width: 16px;
+  height: 16px;
+  color: var(--teal);
+}
+.caseChoice {
+  margin-left: auto;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #bfccd5;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+}
+[aria-pressed='true'] .caseChoice {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: white;
+}
+.caseChoice svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.scenarios .primary {
+  min-height: 50px;
+  font-size: 16px;
+}
+.scenarios .primary svg {
+  width: 17px;
+}
+.scenarios p {
+  margin-top: -9px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.simulationStory {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 18px;
+  margin-bottom: 19px;
+}
+.simulationStory small {
+  color: #00786c;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.simulationStory h3 {
+  font-size: 20px;
+  margin: 4px 0 6px;
+}
+.questions:has(.simulationStory) p {
+  font-size: 16px;
+  line-height: 1.5;
+}
+@media (min-width: 901px) and (max-width: 1090px) {
+  .trialNav {
+    gap: 14px;
+  }
+  .trialNav button {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .trialNav button svg {
+    width: 17px;
+  }
+  .head:has(.trialNav) .vehicle img {
+    display: none;
+  }
+}
+@media (max-width: 1180px) {
+  .trialGrid {
+    gap: 16px;
+  }
+  .scenarios {
+    gap: 18px;
+    padding: 18px;
+  }
+  .caseOptions button {
+    padding: 12px;
+    gap: 10px;
+  }
+  .caseIcon {
+    width: 38px;
+    height: 38px;
+  }
+  .caseOptions small {
+    font-size: 13px;
+  }
+  .scenarios h2 {
+    font-size: 20px;
+  }
+  .demoModel .widehint {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .trialNav {
+    gap: 0;
+  }
+  .trialNav button {
+    min-width: 0;
+  }
+  .trialGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .demoModel .stage:not(.full) {
+    height: clamp(244px, 65vw, 390px);
+  }
+  .trial .intro {
+    justify-content: space-between;
+    gap: 8px;
+    padding: 18px 0 14px;
+  }
+  .trial h1 {
+    font-size: clamp(20px, 5.9vw, 28px);
+  }
+  .trial .tag {
+    font-size: 12px;
+    padding: 7px 9px;
+  }
+  .trial .tag svg {
+    width: 14px;
+    height: 14px;
+  }
+  .modelLink {
+    min-height: 45px;
+    font-size: 14px;
+    padding: 0 15px;
+    gap: 7px;
+  }
+  .modelLink svg {
+    width: 17px;
+  }
+  .modelLink span {
+    font-size: 14px;
+  }
+  .scenarios {
+    padding: 16px;
+    gap: 14px;
+  }
+  .scenarios h2 {
+    font-size: 18px;
+  }
+  .caseOptions {
+    gap: 8px;
+  }
+  .caseOptions button {
+    padding: 9px 12px;
+    gap: 12px;
+    border-radius: 11px;
+  }
+  .caseText b {
+    margin-bottom: 1px;
+    font-size: 15px;
+  }
+  .caseText small {
+    display: block;
+    line-height: 1.35;
+  }
+  .caseIcon {
+    border-radius: 10px;
+  }
+  .scenarios .primary {
+    min-height: 46px;
+    font-size: 15px;
+  }
+  .scenarios p {
+    margin-top: -3px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 390px) {
+  .scenarios {
+    padding: 12px;
+    gap: 12px;
+  }
+  .caseOptions button {
+    padding: 9px;
+    gap: 9px;
+  }
+  .caseIcon {
+    width: 34px;
+    height: 34px;
+  }
+  .caseIcon svg {
+    width: 21px;
+    height: 21px;
+  }
+  .trial .tag svg {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .trial .tag {
+    padding: 5px 6px;
+  }
+  .trial h1 {
+    font-size: 19px;
+  }
+  .trialNav button {
+    font-size: 10px;
+  }
+  .caseOptions button {
+    gap: 7px;
+    padding: 8px;
+  }
+  .caseText small {
+    font-size: 12px;
+  }
+}
+.partPreview {
+  --height: clamp(280px, 60vw, 350px);
+}
+.partPreview .relevant[aria-expanded='true'] > svg {
+  transform: rotate(90deg);
+}
+.partPreview p {
+  margin-top: 12px;
+}
+.partPreview .widehint {
+  display: none;
+}
+@media (max-width: 760px) {
+  .partPreview .stage:not(.full) {
+    margin: 0 -12px;
+  }
+  .trial .intro {
+    padding: 14px 0 12px;
+  }
+  .trialGrid {
+    gap: 12px;
+  }
+  .trialGrid .scenarios {
+    gap: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .partPreview .stage:not(.full) .switch svg {
+    display: none;
+  }
+}

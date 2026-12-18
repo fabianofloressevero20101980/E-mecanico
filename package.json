@@ -6,9 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
+    "build:teste": "tsc --noEmit && vite build --mode teste --outDir dist-teste && node scripts/offline.mjs teste",
+    "build:local": "tsc --noEmit && node scripts/portable.mjs",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.mts",
     "test:ui": "node scripts/check.cjs",
+    "test:local": "node scripts/check-trial.mjs",
     "render": "node scripts/render.mjs"
   },
   "dependencies": {

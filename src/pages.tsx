@@ -16,8 +16,36 @@ import {
   Share2,
   X,
 } from 'lucide-react'
-import { assess, catalog, groups, img, routes, symptoms, type Truck } from './catalog'
-import { date, id, report, vehicle, type Case } from './store'
+import { asset, assess, catalog, groups, img, routes, symptoms, type Truck } from './catalog'
+import { date, id, portable, report, vehicle, type Case } from './store'
+import type { Scenario } from './scenarios'
+import { Stage } from './Stage'
+
+function PartPreview({ scene, part }: { scene: number; part: number }) {
+  const [open, show] = useState(false)
+  const [selected, select] = useState(part)
+  const [isolated, isolate] = useState(true)
+  const [exploded, explode] = useState(true)
+  const item = catalog[scene].items[selected]
+  return (
+    <div className="partPreview">
+      <button className="relevant" aria-expanded={open} onClick={() => show(!open)}>
+        <img src={img(scene, selected)} alt="" />
+        <span>
+          <small>{open ? 'Fechar visualização' : 'Ver peça em 3D · Exemplo'}</small>
+          <b>{item[0]}</b>
+        </span>
+        <ChevronRight />
+      </button>
+      {open && (
+        <>
+          <Stage {...{ scene, selected, select, isolated, isolate, exploded, explode }} />
+          <p>{item[1]}</p>
+        </>
+      )}
+    </div>
+  )
+}
 
 export function Garage({
   trucks,
@@ -184,7 +212,7 @@ export function Garage({
                   </button>
                 </div>
                 <button className="chooseTruck" onClick={() => choose(v.id)}>
-                  <img src="/caminhao.png" alt="" />
+                  <img src={asset('/caminhao.png')} alt="" />
                   <h2>{v.model}</h2>
                   <p>{[v.year, v.axle, v.motor, v.tag].filter(Boolean).join(' · ')}</p>
                   <div className="spread">
@@ -200,7 +228,10 @@ export function Garage({
           </div>
           <small className="disclaimer">
             <Info />
-            Os dois veículos iniciais são exemplos editáveis. Os registros ficam neste navegador.
+            Os dois veículos iniciais são exemplos editáveis.{' '}
+            {portable
+              ? 'As alterações duram até recarregar a página.'
+              : 'Os registros ficam neste navegador.'}
           </small>
         </>
       )}
@@ -211,20 +242,24 @@ export function Garage({
 export function Diagnosis({
   truck,
   initial,
+  simulation,
   save,
   cancel,
 }: {
   truck: Truck
   initial: string
+  simulation?: Scenario
   save: (c: Case) => void
   cancel: () => void
 }) {
-  const [step, advance] = useState(0),
+  const [step, advance] = useState(simulation ? (routes[initial][5] ? 3 : 2) : 0),
     [symptom, setSymptom] = useState(initial)
   const [choice, answer] = useState(-1),
     [note, setNote] = useState('')
   const route = routes[symptom]
   const result = assess(symptom, choice)
+  const hypothesis = !result.risk && simulation?.possible[choice]
+  const text = hypothesis || result.text
   const response = route?.[1][choice] ?? (route && !route[5] ? 'Não sei informar' : '')
   const hazard = 'Sinal de risco ou alerta desconhecido'
   function next(s: string) {
@@ -234,6 +269,11 @@ export function Diagnosis({
     window.scrollTo(0, 0)
   }
   function previous() {
+    if (simulation) {
+      if (step === 2 || routes[initial][5] || symptom === hazard) cancel()
+      else advance(2)
+      return
+    }
     if (step === 0) {
       cancel()
       return
@@ -250,7 +290,7 @@ export function Diagnosis({
   return (
     <main className="wrap sub checkup">
       <div className="intro">
-        <h1>Diagnóstico guiado</h1>
+        <h1>{simulation ? 'Simulação' : 'Diagnóstico guiado'}</h1>
         <button className="textbtn" onClick={previous}>
           <ArrowLeft />
           Voltar
@@ -268,13 +308,21 @@ export function Diagnosis({
           </div>
         </aside>
         <section className="questions">
-          <div className="progress">
-            {['Segurança', 'Sintoma', 'Contexto', 'Resumo'].map((m, i) => (
-              <span key={m} className={i <= step ? 'reached' : ''}>
-                {m}
-              </span>
-            ))}
-          </div>
+          {simulation ? (
+            <div className="simulationStory">
+              <small>CASO FICTÍCIO</small>
+              <h3>{simulation.symptom}</h3>
+              {(step === 2 || result.risk) && <p>{simulation.story}</p>}
+            </div>
+          ) : (
+            <div className="progress">
+              {['Segurança', 'Sintoma', 'Contexto', 'Resumo'].map((m, i) => (
+                <span key={m} className={i <= step ? 'reached' : ''}>
+                  {m}
+                </span>
+              ))}
+            </div>
+          )}
           {step === 0 && (
             <>
               <h2>Você está em um local seguro?</h2>
@@ -314,9 +362,13 @@ export function Diagnosis({
           )}
           {step === 2 && (
             <>
-              <small className="tag">{symptom}</small>
+              {!simulation && <small className="tag">{symptom}</small>}
               <h2>{route[0]}</h2>
-              <p>Escolha a opção que melhor descreve o ocorrido.</p>
+              <p>
+                {simulation
+                  ? 'Escolha uma resposta para ver como a orientação muda.'
+                  : 'Escolha a opção que melhor descreve o ocorrido.'}
+              </p>
               {[...route[1], 'Não sei informar'].map((s, i) => (
                 <button className="option" key={s} onClick={() => respond(i)}>
                   {s}
@@ -328,23 +380,34 @@ export function Diagnosis({
           {step === 3 && (
             <>
               <div className={'assessment' + (result.risk ? ' warning' : '')}>
-                <small>{result.risk ? 'Interrompa a triagem' : 'Relato para a oficina'}</small>
-                <h2>{result.risk ? 'Acione assistência' : symptom}</h2>
-                <p>{result.text}</p>
+                <small>
+                  {result.risk
+                    ? 'Interrompa a triagem'
+                    : simulation
+                      ? 'Resultado da simulação'
+                      : 'Relato para a oficina'}
+                </small>
+                <h2>
+                  {result.risk ? 'Acione assistência' : simulation ? 'O que investigar' : symptom}
+                </h2>
+                <p>{text}</p>
               </div>
               {!result.risk && (
                 <p>{response}. Esta triagem não determina a causa nem autoriza a circulação.</p>
               )}
-              {result.scene >= 0 && (
-                <div className="relevant">
-                  <img src={img(result.scene, result.part)} alt="" />
-                  <div>
-                    <small>Exemplo visual no catálogo</small>
-                    <b>{catalog[result.scene].items[result.part][0]}</b>
+              {result.scene >= 0 &&
+                (simulation ? (
+                  <PartPreview scene={result.scene} part={result.part} />
+                ) : (
+                  <div className="relevant">
+                    <img src={img(result.scene, result.part)} alt="" />
+                    <div>
+                      <small>Exemplo visual no catálogo</small>
+                      <b>{catalog[result.scene].items[result.part][0]}</b>
+                    </div>
                   </div>
-                </div>
-              )}
-              {!result.risk && (
+                ))}
+              {!result.risk && !simulation && (
                 <label>
                   Observações para a oficina (opcional)
                   <textarea
@@ -366,11 +429,13 @@ export function Diagnosis({
                     answer: response,
                     note: result.risk ? '' : note.trim(),
                     ...result,
+                    text,
+                    simulated: !!simulation,
                   })
                 }
               >
                 <ClipboardCheck />
-                Salvar no histórico
+                {simulation ? 'Salvar simulação' : 'Salvar no histórico'}
               </button>
             </>
           )}
@@ -391,6 +456,7 @@ export function Records({
   saveHistory,
   focus,
   diagnose,
+  nextCase,
   view,
 }: {
   history: Case[]
@@ -398,6 +464,7 @@ export function Records({
   saveHistory: (a: Case[]) => boolean
   focus: (s: string) => void
   diagnose: () => void
+  nextCase?: (symptom: string) => void
   view: (scene: number, part: number) => void
 }) {
   const c = history.find((h) => h.id === current)
@@ -416,7 +483,7 @@ export function Records({
     return (
       <main className="wrap sub">
         <div className="intro">
-          <h1>Relato para a oficina</h1>
+          <h1>{c.simulated ? 'Relato simulado' : 'Relato para a oficina'}</h1>
           <button
             className="textbtn"
             onClick={() => {
@@ -452,6 +519,12 @@ export function Records({
               <ChevronRight />
             </button>
           )}
+          {c.simulated && nextCase && (
+            <button className="primary block" onClick={() => nextCase(c.symptom)}>
+              <Activity />
+              Testar outro caso
+            </button>
+          )}
           {c.outcome && (
             <>
               <h3>Desfecho informado</h3>
@@ -461,7 +534,7 @@ export function Records({
           <div className="buttonRow">
             <a
               className="secondary"
-              download="Eixo-3D-relato.txt"
+              download={c.simulated ? 'Eixo-3D-simulacao.txt' : 'Eixo-3D-relato.txt'}
               href={'data:text/plain;charset=utf-8,' + encodeURIComponent(report(c))}
             >
               <Download />
@@ -550,7 +623,11 @@ export function Records({
         <section className="panel empty">
           <Clock />
           <h2>Seu histórico começa aqui</h2>
-          <p>Seus relatos e os desfechos informados pela oficina ficarão salvos neste navegador.</p>
+          <p>
+            {portable
+              ? 'Os relatos ficam nesta aba até você fechar ou recarregar o arquivo.'
+              : 'Seus relatos e os desfechos informados pela oficina ficarão salvos neste navegador.'}
+          </p>
           <button className="primary" onClick={diagnose}>
             <Activity />
             Iniciar diagnóstico
@@ -584,6 +661,7 @@ export function Records({
                 {r.risk ? <ShieldAlert color="#b8521b" /> : <FileText />}
                 <div>
                   <small>
+                    {r.simulated && 'Simulação · '}
                     {date(r.date)} · {r.truck.model}
                   </small>
                   <h3>{r.symptom}</h3>

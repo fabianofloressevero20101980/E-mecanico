@@ -338,4 +338,9 @@ export const basic = (s: string) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9 ]/g, '')
-export const img = (s: number, id: string | number = 'set') => '/pecas/' + s + '-' + id + '.webp'
+// A cópia para download contém os arquivos de imagem dentro do próprio HTML.
+declare const __EIXO_IMAGES__: Record<string, string> | undefined
+export function asset(path: string) {
+  return typeof __EIXO_IMAGES__ === 'undefined' ? path : __EIXO_IMAGES__[path]
+}
+export const img = (s: number, id: string | number = 'set') => asset('/pecas/' + s + '-' + id + '.webp')

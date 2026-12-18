@@ -35,6 +35,10 @@ export function Stage({
   explode: (b: boolean) => void
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const onPick = useRef(select)
+  useEffect(() => {
+    onPick.current = select
+  }, [select])
   const editor = useRef<ReturnType<typeof createViewer> | null>(null)
   const [mode, setMode] = useState<'wait' | '3d' | 'flat'>('wait')
   const [full, setFull] = useState(false),
@@ -63,7 +67,7 @@ export function Stage({
           flat()
           return
         }
-        const view = (editor.current = createViewer(el, select, setMarkers))
+        const view = (editor.current = createViewer(el, (id) => onPick.current(id), setMarkers))
         const size = () => view.resize(el.clientWidth, el.clientHeight)
         size()
         view.update(opts.current)

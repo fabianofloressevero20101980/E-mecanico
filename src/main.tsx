@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronRight,
   CircleHelp,
+  Gauge,
   History,
   Info,
   Layers,
@@ -19,8 +20,10 @@ import {
   WifiOff,
   X,
 } from 'lucide-react'
-import { basic, catalog, examples, img, symptoms } from './catalog'
-import { useLocal, type Case, type Page } from './store'
+import { asset, basic, catalog, examples, img, symptoms } from './catalog'
+import { portable, trialBuild, useLocal, type Case, type Page } from './store'
+import { Trial } from './Trial'
+import { scenarios, type Scenario } from './scenarios'
 import { Stage } from './Stage'
 import { Diagnosis, Garage, Records } from './pages'
 import './styles.css'
@@ -60,7 +63,9 @@ function Dialog({ title, close, children }: { title: string; close: () => void; 
   )
 }
 function App() {
-  const [page, setPage] = useState<Page>('explore')
+  const [page, setPage] = useState<Page>(trialBuild ? 'trial' : 'explore')
+  const [scenarioIndex, chooseScenario] = useState(0)
+  const [simulation, simulate] = useState<Scenario>()
   const [modal, setModal] = useState<ModalType>(null)
   const [query, search] = useState('')
   const [trucks, setTrucks] = useLocal('trucks', examples)
@@ -80,16 +85,23 @@ function App() {
   const [back, goBack] = useState(false)
   const truck = (back && history.find((item) => item.id === current)?.truck) || active
   const [diagKey, setDiagKey] = useState(0)
+  const shelfScene = page === 'trial' ? -1 : scene
   function to(p: Page) {
     setPage(p)
     setModal(null)
     goBack(false)
+    simulate(undefined)
     if (p === 'diagnosis') {
       setInitial('')
       setDiagKey((n) => n + 1)
     }
     if (p === 'records') focus('')
     window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+  function runScenario(s: Scenario) {
+    to('diagnosis')
+    setInitial(s.symptom)
+    simulate(s)
   }
   function openScene(index: number, id = -1) {
     to('explore')
@@ -134,9 +146,9 @@ function App() {
   }, [])
   useEffect(() => {
     const el = shelf.current
-    const target = el?.children[scene] as HTMLElement
+    const target = el?.children[Math.max(0, shelfScene)] as HTMLElement
     if (el && target) el.scrollLeft = target.offsetLeft - el.offsetLeft
-  }, [scene, page])
+  }, [shelfScene, page])
   const norm = basic(query.trim())
   const found = catalog.flatMap((s, si) => [
     ...(!norm || basic(s.name + ' ' + s.system).includes(norm) ? [{ name: s.name, si, i: -1 }] : []),
@@ -151,15 +163,29 @@ function App() {
     <>
       <header>
         <div className="head wrap">
-          <button className="brand" onClick={() => openScene(0)} aria-label="Eixo 3D, início">
-            <img src="/marca.svg" alt="" />
+          <button
+            className="brand"
+            onClick={() => (trialBuild ? to('trial') : openScene(0))}
+            aria-label="Eixo 3D, início"
+          >
+            <img src={asset('/marca.svg')} alt="" />
             Eixo<span>3D</span>
           </button>
-          <nav>
+          <nav className={trialBuild ? 'trialNav' : undefined}>
+            {trialBuild && (
+              <button
+                aria-current={page === 'trial' || simulation ? 'page' : undefined}
+                onClick={() => to('trial')}
+              >
+                <Gauge />
+                <span className="desktop">Simulador</span>
+                <span className="mobile">Teste</span>
+              </button>
+            )}
             {pages.map(([key, Icon, label, short]) => (
               <button
                 key={key}
-                aria-current={page === key ? 'page' : undefined}
+                aria-current={page === key && !simulation ? 'page' : undefined}
                 onClick={() => (key === 'diagnosis' ? diagnose() : to(key))}
               >
                 <Icon />
@@ -174,7 +200,7 @@ function App() {
               onClick={() => to('garage')}
               aria-label={'Trocar veículo, ' + truck.model}
             >
-              <img src="/caminhao.png" alt="" />
+              <img src={asset('/caminhao.png')} alt="" />
               <span>
                 <b>{truck.model}</b>
                 <small>
@@ -189,126 +215,144 @@ function App() {
           </div>
         </div>
       </header>
-      {!online && (
+      {portable && (
+        <aside className="offline">
+          <Info size={16} />
+          Cópia local · Histórico temporário
+        </aside>
+      )}
+      {!portable && !online && (
         <aside className="offline">
           <WifiOff size={16} /> Sem conexão · Dados deste aparelho
         </aside>
       )}
-      {page === 'explore' && (
+      {(page === 'trial' || page === 'explore') && (
         <main className="wrap">
-          {back && (
-            <button
-              className="textbtn"
-              onClick={() => {
-                to('records')
-                focus(current)
-              }}
-            >
-              <ArrowLeft />
-              Voltar ao relato
-            </button>
-          )}
-          <div className="intro">
-            <div>
-              <button className="eyebrow" onClick={() => setModal('sets')}>
-                Conjuntos <ChevronRight />
-                {set.system}
-              </button>
-              <div className="titleline">
-                <button className="choose" onClick={() => setModal('sets')}>
-                  <h1>{set.name}</h1>
-                  <ChevronDown />
+          {page === 'trial' ? (
+            <Trial
+              index={scenarioIndex}
+              change={chooseScenario}
+              history={history}
+              run={runScenario}
+              explore={openScene}
+            />
+          ) : (
+            <>
+              {back && (
+                <button
+                  className="textbtn"
+                  onClick={() => {
+                    to('records')
+                    focus(current)
+                  }}
+                >
+                  <ArrowLeft />
+                  Voltar ao relato
                 </button>
-                <button className="badge" onClick={() => setModal('help')}>
-                  Ilustrativo
-                  <Info />
-                </button>
-              </div>
-            </div>
-            <div className="actions">
-              <button className="search" aria-label="Buscar peças e conjuntos" onClick={look}>
-                <Search />
-                <span>Buscar peça ou conjunto</span>
-                <kbd>Ctrl K</kbd>
-              </button>
-              <button className="primary" onClick={() => diagnose()}>
-                <Activity />
-                Iniciar diagnóstico
-              </button>
-            </div>
-          </div>
-          <div className="explorer">
-            <Stage {...{ scene, selected, select, isolated, isolate, exploded, explode }} />
-            <section className={'panel components' + (part ? ' detail' : '')}>
-              {!part ? (
-                <>
-                  <div className="listTitle">
-                    <Layers />
-                    <h2>Componentes</h2>
-                    <span>{set.items.length}</span>
-                  </div>
-                  <div className="partlist">
-                    {set.items.map(([name], i) => (
-                      <button
-                        key={i}
-                        onClick={() => {
-                          select(i)
-                          if (window.innerWidth <= 760) window.scrollTo(0, 0)
-                        }}
-                      >
-                        <span className="serial">{i + 1}</span>
-                        <img src={img(scene, i)} alt="" />
-                        <b>{name}</b>
-                        <ChevronRight />
-                      </button>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <button
-                    className="return"
-                    onClick={() => {
-                      select(-1)
-                      isolate(false)
-                    }}
-                  >
-                    <ArrowLeft />
-                    Todos os componentes
+              )}
+              <div className="intro">
+                <div>
+                  <button className="eyebrow" onClick={() => setModal('sets')}>
+                    Conjuntos <ChevronRight />
+                    {set.system}
                   </button>
-                  <div className="detailBody">
-                    <div className="partTitle">
-                      <img src={img(scene, selected)} alt="" />
-                      <div>
-                        <small>Componente {selected + 1} de 8</small>
-                        <h2>{part[0]}</h2>
-                      </div>
-                    </div>
-                    <p>{part[1]}</p>
-                    <button className="secondary block" onClick={() => isolate(!isolated)}>
-                      <Scan />
-                      {isolated ? 'Mostrar conjunto' : 'Isolar peça'}
+                  <div className="titleline">
+                    <button className="choose" onClick={() => setModal('sets')}>
+                      <h1>{set.name}</h1>
+                      <ChevronDown />
                     </button>
-                    <div className="related">
-                      <h3>Sintomas do sistema</h3>
-                      {symptoms
-                        .slice(Math.floor(scene / 2) * 4, Math.floor(scene / 2) * 4 + 4)
-                        .map((n) => (
-                          <button key={n} onClick={() => diagnose(n)}>
-                            {n}
+                    <button className="badge" onClick={() => setModal('help')}>
+                      Ilustrativo
+                      <Info />
+                    </button>
+                  </div>
+                </div>
+                <div className="actions">
+                  <button className="search" aria-label="Buscar peças e conjuntos" onClick={look}>
+                    <Search />
+                    <span>Buscar peça ou conjunto</span>
+                    <kbd>Ctrl K</kbd>
+                  </button>
+                  <button className="primary" onClick={() => diagnose()}>
+                    <Activity />
+                    Iniciar diagnóstico
+                  </button>
+                </div>
+              </div>
+              <div className="explorer">
+                <Stage {...{ scene, selected, select, isolated, isolate, exploded, explode }} />
+                <section className={'panel components' + (part ? ' detail' : '')}>
+                  {!part ? (
+                    <>
+                      <div className="listTitle">
+                        <Layers />
+                        <h2>Componentes</h2>
+                        <span>{set.items.length}</span>
+                      </div>
+                      <div className="partlist">
+                        {set.items.map(([name], i) => (
+                          <button
+                            key={i}
+                            onClick={() => {
+                              select(i)
+                              if (window.innerWidth <= 760) window.scrollTo(0, 0)
+                            }}
+                          >
+                            <span className="serial">{i + 1}</span>
+                            <img src={img(scene, i)} alt="" />
+                            <b>{name}</b>
                             <ChevronRight />
                           </button>
                         ))}
-                    </div>
-                    <small className="disclaimer">
-                      <Info />
-                      Geometria ilustrativa. Confira a aplicação no catálogo oficial do veículo.
-                    </small>
-                  </div>
-                </>
-              )}
-            </section>
-          </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        className="return"
+                        onClick={() => {
+                          select(-1)
+                          isolate(false)
+                        }}
+                      >
+                        <ArrowLeft />
+                        Todos os componentes
+                      </button>
+                      <div className="detailBody">
+                        <div className="partTitle">
+                          <img src={img(scene, selected)} alt="" />
+                          <div>
+                            <small>Componente {selected + 1} de 8</small>
+                            <h2>{part[0]}</h2>
+                          </div>
+                        </div>
+                        <p>{part[1]}</p>
+                        <button className="secondary block" onClick={() => isolate(!isolated)}>
+                          <Scan />
+                          {isolated ? 'Mostrar conjunto' : 'Isolar peça'}
+                        </button>
+                        <div className="related">
+                          <h3>Sintomas do sistema</h3>
+                          {symptoms
+                            .slice(Math.floor(scene / 2) * 4, Math.floor(scene / 2) * 4 + 4)
+                            .map((n) => (
+                              <button key={n} onClick={() => diagnose(n)}>
+                                {n}
+                                <ChevronRight />
+                              </button>
+                            ))}
+                        </div>
+                        <small className="disclaimer">
+                          <Info />
+                          Geometria ilustrativa. Confira a aplicação no catálogo oficial do veículo.
+                        </small>
+                      </div>
+                    </>
+                  )}
+                </section>
+              </div>
+            </>
+          )}
           <section className="shelf">
             <div className="shelfTitle">
               <h2>Conjuntos do veículo</h2>
@@ -318,10 +362,14 @@ function App() {
             </div>
             <div ref={shelf} className="track">
               {catalog.map(({ name }, i) => (
-                <button key={name} onClick={() => openScene(i)} className={scene === i ? 'active' : ''}>
+                <button
+                  key={name}
+                  onClick={() => openScene(i)}
+                  className={shelfScene === i ? 'active' : ''}
+                >
                   <img src={img(i)} alt="" />
                   <b>{name}</b>
-                  {scene === i && (
+                  {shelfScene === i && (
                     <i>
                       <Check />
                     </i>
@@ -344,6 +392,7 @@ function App() {
         <Diagnosis
           key={diagKey}
           initial={initial}
+          simulation={simulation}
           truck={truck}
           save={(c) => {
             if (saveHistory([c, ...history])) {
@@ -351,12 +400,22 @@ function App() {
               focus(c.id)
             }
           }}
-          cancel={() => to('explore')}
+          cancel={() => to(simulation ? 'trial' : 'explore')}
         />
       )}
       {page === 'records' && (
         <Records
           {...{ history, saveHistory, focus, current }}
+          nextCase={
+            trialBuild
+              ? (symptom) => {
+                  chooseScenario(
+                    (scenarios.findIndex((s) => s.symptom === symptom) + 1) % scenarios.length,
+                  )
+                  to('trial')
+                }
+              : undefined
+          }
           diagnose={() => diagnose()}
           view={(idx, id) => {
             openScene(idx, id)
@@ -374,6 +433,12 @@ function App() {
       {modal === 'help' && (
         <Dialog close={close} title="Sobre o Eixo 3D">
           <div className="prose">
+            {trialBuild && (
+              <p>
+                Na aba de teste, escolha um dos três casos e toque em “Iniciar simulação”. Use dados
+                fictícios. Os relatos de teste ficam separados dos registros do aplicativo original.
+              </p>
+            )}
             <p>
               Versão inicial para explorar sistemas de caminhões e organizar relatos para a oficina. Os
               modelos 3D são genéricos, sem escala, e não comprovam a compatibilidade das peças.
@@ -383,17 +448,26 @@ function App() {
               Arraste para girar, use dois dedos para aproximar e toque em uma peça ou no nome dela. A
               vista explodida ilustra a posição dos componentes, sem indicar a ordem de desmontagem.
             </p>
-            <h3>Dados e uso offline</h3>
-            <p>
-              A garagem e o histórico ficam somente neste navegador. Evite dados pessoais. Limpar os
-              dados do site apaga esses registros. Faça o primeiro acesso com internet e aguarde o
-              carregamento para usar offline.
-            </p>
-            <h3>Instalar no celular</h3>
-            <p>
-              No navegador, abra o menu e escolha “Instalar aplicativo” ou “Adicionar à Tela de Início”.
-              No Safari do iPhone, use o menu Compartilhar.
-            </p>
+            {portable ? (
+              <p>
+                Esta cópia funciona sem internet. Os dados ficam somente na memória desta aba e são
+                apagados ao recarregar ou fechar o arquivo. Use “Baixar relato” para guardar um caso.
+              </p>
+            ) : (
+              <>
+                <h3>Dados e uso offline</h3>
+                <p>
+                  A garagem e o histórico ficam somente neste navegador. Evite dados pessoais. Limpar os
+                  dados do site apaga esses registros. Faça o primeiro acesso com internet e aguarde o
+                  carregamento para usar offline.
+                </p>
+                <h3>Instalar no celular</h3>
+                <p>
+                  No navegador, abra o menu e escolha “Instalar aplicativo” ou “Adicionar à Tela de
+                  Início”. No Safari do iPhone, use o menu Compartilhar.
+                </p>
+              </>
+            )}
             <p className="caution">
               <ShieldAlert />A triagem não substitui inspeção profissional nem autoriza rodar. Em risco,
               pare com segurança e acione assistência.
@@ -452,7 +526,7 @@ function App() {
   )
 }
 createRoot(document.getElementById('root')!).render(<App />)
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && !portable && 'serviceWorker' in navigator) {
   navigator.serviceWorker
     .register('/sw.js')
     .catch(() => console.warn('Sem cache offline neste navegador.'))

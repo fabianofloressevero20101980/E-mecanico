@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { assess, symptoms, catalog, groups, routes, basic, img } from '../src/catalog.ts'
 import { assemble } from '../src/mechanics.ts'
+import { scenarios } from '../src/scenarios.ts'
 import { Box3 } from 'three'
 test('Cada peça tem geometria finita, identidade própria e imagem local', () => {
   assert.equal(catalog.length, 6)
@@ -53,4 +54,24 @@ test('Respostas distintas alteram a hipótese sem decretar a troca da peça', ()
   assert.equal(assess('Motor não gira', 1).scene, 2)
   assert.equal(assess('Motor não gira', 2).scene, -1)
   assert.equal(basic('Pressão de admissão'), 'pressao de admissao')
+})
+
+test('Cada caso simulado oferece hipóteses para as respostas conhecidas e respeita os alertas', () => {
+  assert.deepEqual(
+    scenarios.map((s) => s.symptom),
+    ['Perda de força', 'Partida lenta', 'Temperatura alta'],
+  )
+  for (const { symptom, possible } of scenarios) {
+    const [, choices, , scene, , critical] = routes[symptom]
+    assert.ok(catalog[scene])
+    assert.equal(possible.length, choices.length)
+    for (const [i, text] of possible.entries()) {
+      assert.ok(text.includes('oficina'))
+      assert.equal(assess(symptom, i).risk, false)
+    }
+    const result = assess(symptom, -1)
+    assert.equal(result.risk, !!critical)
+    assert.equal(result.scene, -1)
+    if (critical) assert.equal(possible.length, 0)
+  }
 })

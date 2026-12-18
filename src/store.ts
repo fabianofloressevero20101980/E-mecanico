@@ -12,13 +12,17 @@ export type Case = {
   scene: number
   part: number
   outcome?: string
+  simulated?: boolean
 }
-export type Page = 'explore' | 'diagnosis' | 'records' | 'garage'
+export type Page = 'trial' | 'explore' | 'diagnosis' | 'records' | 'garage'
+export const trialBuild = import.meta.env.MODE === 'teste'
+export const portable = trialBuild && !['https:', 'http:'].includes(location.protocol)
 export const id = () =>
   crypto.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2)
 export function useLocal<T>(key: string, initial: T) {
-  const name = 'eixo3d.1.' + key
+  const name = (trialBuild ? 'eixo3d.teste.1.' : 'eixo3d.1.') + key
   const [value, setValue] = useState<T>(() => {
+    if (portable) return initial
     try {
       return JSON.parse(localStorage.getItem(name) ?? 'null') ?? initial
     } catch {
@@ -27,7 +31,7 @@ export function useLocal<T>(key: string, initial: T) {
   })
   const save = (next: T) => {
     try {
-      localStorage.setItem(name, JSON.stringify(next))
+      if (!portable) localStorage.setItem(name, JSON.stringify(next))
       setValue(next)
       return true
     } catch {
@@ -51,7 +55,7 @@ export const date = (s: string) =>
   })
 export function report(c: Case) {
   return [
-    'EIXO 3D  /  RELATO PARA A OFICINA',
+    c.simulated ? 'EIXO 3D  /  SIMULAÇÃO • CASO FICTÍCIO' : 'EIXO 3D  /  RELATO PARA A OFICINA',
     date(c.date),
     vehicle(c.truck),
     '',
