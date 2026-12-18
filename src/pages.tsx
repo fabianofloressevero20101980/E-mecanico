@@ -1,0 +1,600 @@
+import { useState } from 'react'
+import {
+  Activity,
+  ArrowLeft,
+  Check,
+  ChevronRight,
+  ClipboardCheck,
+  Download,
+  FileText,
+  History as Clock,
+  Info,
+  Pencil,
+  Plus,
+  ShieldAlert,
+  Trash2,
+  Share2,
+  X,
+} from 'lucide-react'
+import { assess, catalog, groups, img, routes, symptoms, type Truck } from './catalog'
+import { date, id, report, vehicle, type Case } from './store'
+
+export function Garage({
+  trucks,
+  setTrucks,
+  truck,
+  choose,
+  history,
+}: {
+  trucks: Truck[]
+  setTrucks: (t: Truck[]) => boolean
+  truck: Truck
+  choose: (key: string) => void
+  history: Case[]
+}) {
+  const [edit, set] = useState<Truck>()
+  const change = (k: keyof Truck, value: string) => edit && set({ ...edit, [k]: value })
+  const remove = (v: Truck) => {
+    if (window.confirm('Remover ' + v.model + ' da garagem? O histórico será mantido.')) {
+      const left = trucks.filter((t) => t.id !== v.id)
+      if (setTrucks(left)) {
+        set(undefined)
+        if (truck.id === v.id) choose(left[0].id)
+      }
+    }
+  }
+  return (
+    <main className="wrap sub">
+      <div className="intro">
+        <h1>Garagem</h1>
+        {!edit && (
+          <button
+            className="primary"
+            onClick={() => set({ id: '', model: '', year: '', axle: '6x4', tag: '', motor: '' })}
+          >
+            <Plus />
+            Adicionar veículo
+          </button>
+        )}
+      </div>
+      {edit ? (
+        <form
+          className="panel editor"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const saved = { ...edit, model: edit.model.trim(), id: edit.id || id() }
+            if (!saved.model) return
+            if (
+              setTrucks(
+                edit.id ? trucks.map((t) => (t.id === edit.id ? saved : t)) : [...trucks, saved],
+              )
+            )
+              choose(saved.id)
+          }}
+        >
+          <div className="spread">
+            <h2>{edit.id ? 'Editar veículo' : 'Novo veículo'}</h2>
+            <button
+              className="iconbtn"
+              aria-label="Cancelar"
+              type="button"
+              onClick={() => set(undefined)}
+            >
+              <X />
+            </button>
+          </div>
+          <label>
+            Marca e modelo
+            <input
+              placeholder="Ex. Mercedes-Benz Actros 2651"
+              required
+              pattern=".*\S.*"
+              maxLength={54}
+              value={edit.model}
+              onChange={(e) => change('model', e.target.value)}
+            />
+          </label>
+          <div className="pair">
+            <label>
+              Ano-modelo
+              <input
+                type="number"
+                min="1950"
+                max={new Date().getFullYear() + 2}
+                placeholder="2024"
+                required
+                value={edit.year}
+                onChange={(e) => change('year', e.target.value)}
+              />
+            </label>
+            <label>
+              Tração
+              <select value={edit.axle} onChange={(e) => change('axle', e.target.value)}>
+                {[
+                  '4x2',
+                  '4x4',
+                  '6x2',
+                  '6x4',
+                  '6x6',
+                  '8x2',
+                  '8x4',
+                  '8x6',
+                  '8x8',
+                  'Outra',
+                  'Não sei',
+                ].map((a) => (
+                  <option key={a}>{a}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label>
+            Motor (opcional)
+            <input
+              maxLength={35}
+              value={edit.motor}
+              placeholder="Versão do motor"
+              onChange={(e) => change('motor', e.target.value)}
+            />
+          </label>
+          <label>
+            Apelido ou número da frota (opcional)
+            <input
+              maxLength={32}
+              placeholder="Ex. Veículo 27"
+              value={edit.tag}
+              onChange={(e) => change('tag', e.target.value)}
+            />
+          </label>
+          <p>
+            O cadastro organiza seus relatos. O catálogo ilustrativo é compartilhado por todos os
+            veículos.
+          </p>
+          <button className="primary block">
+            <Check />
+            Salvar e selecionar
+          </button>
+          {edit.id && trucks.length > 1 && (
+            <button className="dangerLink" type="button" onClick={() => remove(edit)}>
+              <Trash2 />
+              Remover veículo
+            </button>
+          )}
+        </form>
+      ) : (
+        <>
+          <p className="caption">
+            Selecione o caminhão para vincular os novos relatos. As ilustrações são genéricas e não
+            confirmam compatibilidade.
+          </p>
+          <div className="trucks">
+            {trucks.map((v) => (
+              <div key={v.id} className={'panel truckCard' + (truck.id === v.id ? ' active' : '')}>
+                <div className="spread">
+                  {truck.id === v.id ? (
+                    <span className="tag">
+                      <Check />
+                      Selecionado
+                    </span>
+                  ) : (
+                    <small>Na garagem</small>
+                  )}
+                  <button aria-label={'Editar ' + v.model} className="iconbtn" onClick={() => set(v)}>
+                    <Pencil />
+                  </button>
+                </div>
+                <button className="chooseTruck" onClick={() => choose(v.id)}>
+                  <img src="/caminhao.png" alt="" />
+                  <h2>{v.model}</h2>
+                  <p>{[v.year, v.axle, v.motor, v.tag].filter(Boolean).join(' · ')}</p>
+                  <div className="spread">
+                    <small>{history.filter((c) => c.truck.id === v.id).length} no histórico</small>
+                    <span className="textbtn">
+                      {truck.id === v.id ? 'Abrir catálogo' : 'Selecionar'}
+                      <ChevronRight />
+                    </span>
+                  </div>
+                </button>
+              </div>
+            ))}
+          </div>
+          <small className="disclaimer">
+            <Info />
+            Os dois veículos iniciais são exemplos editáveis. Os registros ficam neste navegador.
+          </small>
+        </>
+      )}
+    </main>
+  )
+}
+
+export function Diagnosis({
+  truck,
+  initial,
+  save,
+  cancel,
+}: {
+  truck: Truck
+  initial: string
+  save: (c: Case) => void
+  cancel: () => void
+}) {
+  const [step, advance] = useState(0),
+    [symptom, setSymptom] = useState(initial)
+  const [choice, answer] = useState(-1),
+    [note, setNote] = useState('')
+  const route = routes[symptom]
+  const result = assess(symptom, choice)
+  const response = route?.[1][choice] ?? (route && !route[5] ? 'Não sei informar' : '')
+  const hazard = 'Sinal de risco ou alerta desconhecido'
+  function next(s: string) {
+    setSymptom(s)
+    answer(-1)
+    advance(!routes[s] || routes[s][5] ? 3 : 2)
+    window.scrollTo(0, 0)
+  }
+  function previous() {
+    if (step === 0) {
+      cancel()
+      return
+    }
+    if (step === 3 && symptom === hazard) advance(0)
+    else if ((step === 3 && route[5]) || step === 2) advance(1)
+    else advance(step - 1)
+  }
+  function respond(n: number) {
+    answer(n)
+    advance(3)
+    window.scrollTo(0, 0)
+  }
+  return (
+    <main className="wrap sub checkup">
+      <div className="intro">
+        <h1>Diagnóstico guiado</h1>
+        <button className="textbtn" onClick={previous}>
+          <ArrowLeft />
+          Voltar
+        </button>
+      </div>
+      <div className="diagnostic panel">
+        <aside className="banner">
+          <span>
+            <Activity />
+            Eixo 3D
+          </span>
+          <div>
+            <h2>{truck.model}</h2>
+            <p>{[truck.tag, truck.year, truck.axle].filter(Boolean).join(' · ')}</p>
+          </div>
+        </aside>
+        <section className="questions">
+          <div className="progress">
+            {['Segurança', 'Sintoma', 'Contexto', 'Resumo'].map((m, i) => (
+              <span key={m} className={i <= step ? 'reached' : ''}>
+                {m}
+              </span>
+            ))}
+          </div>
+          {step === 0 && (
+            <>
+              <h2>Você está em um local seguro?</h2>
+              <p>
+                Continue apenas com o veículo parado em segurança. Use o que já observou, sem realizar
+                novos testes.
+              </p>
+              <p className="caution">
+                <ShieldAlert />
+                Perda de freio ou direção, alerta crítico de óleo ou temperatura, fumaça intensa, fogo
+                ou aviso desconhecido exigem assistência.
+              </p>
+              <button className="primary block" onClick={() => (initial ? next(initial) : advance(1))}>
+                <Check />
+                Estou parado, sem sinal de risco
+              </button>
+              <button className="dangerLink" onClick={() => next(hazard)}>
+                Há risco ou estou em dúvida
+              </button>
+            </>
+          )}
+          {step === 1 && (
+            <>
+              <h2>Qual foi o sintoma?</h2>
+              {groups.map((g, i) => (
+                <div className="related" key={g}>
+                  <h3>{g}</h3>
+                  {symptoms.slice(i * 4, i * 4 + 4).map((n) => (
+                    <button key={n} onClick={() => next(n)}>
+                      {n}
+                      <ChevronRight />
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </>
+          )}
+          {step === 2 && (
+            <>
+              <small className="tag">{symptom}</small>
+              <h2>{route[0]}</h2>
+              <p>Escolha a opção que melhor descreve o ocorrido.</p>
+              {[...route[1], 'Não sei informar'].map((s, i) => (
+                <button className="option" key={s} onClick={() => respond(i)}>
+                  {s}
+                  <ChevronRight />
+                </button>
+              ))}
+            </>
+          )}
+          {step === 3 && (
+            <>
+              <div className={'assessment' + (result.risk ? ' warning' : '')}>
+                <small>{result.risk ? 'Interrompa a triagem' : 'Relato para a oficina'}</small>
+                <h2>{result.risk ? 'Acione assistência' : symptom}</h2>
+                <p>{result.text}</p>
+              </div>
+              {!result.risk && (
+                <p>{response}. Esta triagem não determina a causa nem autoriza a circulação.</p>
+              )}
+              {result.scene >= 0 && (
+                <div className="relevant">
+                  <img src={img(result.scene, result.part)} alt="" />
+                  <div>
+                    <small>Exemplo visual no catálogo</small>
+                    <b>{catalog[result.scene].items[result.part][0]}</b>
+                  </div>
+                </div>
+              )}
+              {!result.risk && (
+                <label>
+                  Observações para a oficina (opcional)
+                  <textarea
+                    placeholder="Anote a mensagem do painel, o código ou o que você percebeu."
+                    maxLength={1200}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                  />
+                </label>
+              )}
+              <button
+                className="primary block"
+                onClick={() =>
+                  save({
+                    id: id(),
+                    date: new Date().toISOString(),
+                    truck,
+                    symptom,
+                    answer: response,
+                    note: result.risk ? '' : note.trim(),
+                    ...result,
+                  })
+                }
+              >
+                <ClipboardCheck />
+                Salvar no histórico
+              </button>
+            </>
+          )}
+          {(step === 1 || step === 2 || (step === 3 && !result.risk)) && (
+            <button className="dangerLink" onClick={() => next(hazard)}>
+              <ShieldAlert />
+              Percebi um sinal de risco
+            </button>
+          )}
+        </section>
+      </div>
+    </main>
+  )
+}
+export function Records({
+  history,
+  current,
+  saveHistory,
+  focus,
+  diagnose,
+  view,
+}: {
+  history: Case[]
+  current: string
+  saveHistory: (a: Case[]) => boolean
+  focus: (s: string) => void
+  diagnose: () => void
+  view: (scene: number, part: number) => void
+}) {
+  const c = history.find((h) => h.id === current)
+  const [filter, choose] = useState('')
+  const [outcome, set] = useState('')
+  const [editing, edit] = useState(false)
+  const visible = history.filter((h) => !filter || h.truck.id === filter)
+  const trucks = [...new Map(history.map((r) => [r.truck.id, r.truck])).values()]
+  function save(outcome: string) {
+    if (saveHistory(history.map((v) => (v.id === current ? { ...v, outcome } : v)))) {
+      edit(false)
+      set('')
+    }
+  }
+  if (c)
+    return (
+      <main className="wrap sub">
+        <div className="intro">
+          <h1>Relato para a oficina</h1>
+          <button
+            className="textbtn"
+            onClick={() => {
+              focus('')
+              edit(false)
+              set('')
+            }}
+          >
+            <ArrowLeft />
+            Histórico
+          </button>
+        </div>
+        <section className="panel editor record">
+          <div className="spread">
+            <small>{date(c.date)}</small>
+            <span className="tag">{c.outcome ? 'Encerrado' : 'Em aberto'}</span>
+          </div>
+          <h2>{c.symptom}</h2>
+          <p>{vehicle(c.truck)}</p>
+          {c.answer && <h3>{c.answer}</h3>}
+          {c.note && <p className="verbatim">{c.note}</p>}
+          <div className={'assessment' + (c.risk ? ' warning' : '')}>
+            <b>{c.risk ? 'Alerta de segurança' : 'Ponto a investigar'}</b>
+            <p>{c.text}</p>
+          </div>
+          {c.scene >= 0 && (
+            <button className="relevant" onClick={() => view(c.scene, c.part)}>
+              <img src={img(c.scene, c.part)} alt="" />
+              <div>
+                <small>Explorar em 3D · Exemplo</small>
+                <b>{catalog[c.scene].items[c.part][0]}</b>
+              </div>
+              <ChevronRight />
+            </button>
+          )}
+          {c.outcome && (
+            <>
+              <h3>Desfecho informado</h3>
+              <p className="verbatim">{c.outcome}</p>
+            </>
+          )}
+          <div className="buttonRow">
+            <a
+              className="secondary"
+              download="Eixo-3D-relato.txt"
+              href={'data:text/plain;charset=utf-8,' + encodeURIComponent(report(c))}
+            >
+              <Download />
+              Baixar relato
+            </a>
+            {typeof navigator.share === 'function' && (
+              <button
+                className="secondary"
+                onClick={() =>
+                  navigator.share({ title: 'Eixo 3D', text: report(c) }).catch((e) => {
+                    if (e.name !== 'AbortError')
+                      alert('O compartilhamento não está disponível. Use Baixar relato.')
+                  })
+                }
+              >
+                <Share2 />
+                Compartilhar
+              </button>
+            )}
+            {!editing && (
+              <button
+                className="primary"
+                onClick={() => {
+                  if (c.outcome) save('')
+                  else edit(true)
+                }}
+              >
+                {c.outcome ? 'Reabrir' : 'Registrar desfecho'}
+              </button>
+            )}
+          </div>
+          {editing && (
+            <>
+              <label>
+                Resultado informado pela oficina
+                <textarea
+                  maxLength={1500}
+                  placeholder="Evidência, correção realizada e resultado da verificação"
+                  value={outcome}
+                  onChange={(e) => set(e.target.value)}
+                />
+              </label>
+              <button
+                className="primary block"
+                disabled={!outcome.trim()}
+                onClick={() => save(outcome.trim())}
+              >
+                Salvar e encerrar
+              </button>
+            </>
+          )}
+          <small className="disclaimer">
+            <Info />O relato organiza informações e não substitui laudo ou liberação profissional.
+          </small>
+          <button
+            className="dangerLink"
+            onClick={() => {
+              if (
+                confirm('Excluir este relato do aparelho?') &&
+                saveHistory(history.filter((v) => v.id !== c.id))
+              ) {
+                focus('')
+                edit(false)
+                set('')
+              }
+            }}
+          >
+            <Trash2 />
+            Excluir relato
+          </button>
+        </section>
+      </main>
+    )
+  return (
+    <main className="wrap sub">
+      <div className="intro">
+        <h1>Histórico</h1>
+        {history.length > 0 && (
+          <button className="primary" onClick={diagnose}>
+            <Plus />
+            Novo relato
+          </button>
+        )}
+      </div>
+      {!history.length ? (
+        <section className="panel empty">
+          <Clock />
+          <h2>Seu histórico começa aqui</h2>
+          <p>Seus relatos e os desfechos informados pela oficina ficarão salvos neste navegador.</p>
+          <button className="primary" onClick={diagnose}>
+            <Activity />
+            Iniciar diagnóstico
+          </button>
+        </section>
+      ) : (
+        <>
+          <select
+            className="filter"
+            aria-label="Filtrar por veículo"
+            value={filter}
+            onChange={(e) => choose(e.target.value)}
+          >
+            <option value="">Todos os veículos</option>
+            {trucks.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.model} · {t.tag || t.year}
+              </option>
+            ))}
+          </select>
+          <div className="records panel">
+            {visible.map((r) => (
+              <button
+                key={r.id}
+                onClick={() => {
+                  focus(r.id)
+                  edit(false)
+                  set('')
+                }}
+              >
+                {r.risk ? <ShieldAlert color="#b8521b" /> : <FileText />}
+                <div>
+                  <small>
+                    {date(r.date)} · {r.truck.model}
+                  </small>
+                  <h3>{r.symptom}</h3>
+                </div>
+                <span className="tag">{r.outcome ? 'Encerrado' : 'Em aberto'}</span>
+                <ChevronRight />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </main>
+  )
+}
