@@ -25,6 +25,16 @@ const labels = {
   real: ['Frota cadastrada', 'Flota registrada', 'Registered fleet'],
   local: ['Dados locais', 'Datos locales', 'Local data'],
   vehicle: ['Veículo selecionado', 'Vehículo seleccionado', 'Selected vehicle'],
+  emptyGroup: [
+    'Sem registros neste grupo.',
+    'Sin registros en este grupo.',
+    'No records in this group.',
+  ],
+  exampleMap: [
+    'Referência genérica · Iveco S-Way',
+    'Referencia genérica · Iveco S-Way',
+    'Generic reference · Iveco S-Way',
+  ],
   map: ['Mapa do veículo', 'Mapa del vehículo', 'Vehicle map'],
   actions: ['Ações rápidas', 'Acciones rápidas', 'Quick actions'],
   recent: ['Atividade recente', 'Actividad reciente', 'Recent activity'],

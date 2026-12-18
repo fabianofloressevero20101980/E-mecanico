@@ -14,6 +14,7 @@ export type Case = {
   partId: string | null
   outcome?: string
   simulated?: boolean
+  guided?: boolean
 }
 export type Page =
   | 'home'

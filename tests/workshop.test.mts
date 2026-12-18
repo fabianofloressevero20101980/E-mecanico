@@ -42,8 +42,13 @@ test('Checklist e OS vinculados por veículo e ambiente, com soma em centavos', 
   j.orders.push(o)
   assert.equal(summarize(j, examples, 'demo').pending.length, 1)
   assert.equal(summarize(j, examples, 'fleet').open.length, 0)
+  assert.throws(() => validate(j, t, { ...o, id: 'outra', code: 'OS2' }))
+  j.inspections.push({ ...i, km: 100, id: 'posterior', items: [{ ...i.items[0], grade: 'observed' }] })
+  validate(j, t, { ...o, service: 'Descrição mais precisa' })
+  assert.throws(() => validate(j, t, { ...o, km: 10 }))
   o.closed = 'data'
   o.outcome = 'registrado'
+  assert.throws(() => validate(j, t, { ...o, service: 'Alteração tardia' }))
   assert.equal(summarize(j, examples, 'demo').total, 50)
   assert.equal(summarize(j, examples, 'demo').pending.length, 0)
   assert.throws(() => cents('-1'))

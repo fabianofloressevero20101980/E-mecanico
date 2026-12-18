@@ -114,7 +114,11 @@ export function cents(value: string) {
 }
 export function validate(j: Journal, t: Truck, e: Inspection | Order) {
   if (!belongs(t, e)) throw Error('Registro incompatível com o veículo.')
-  if (!Number.isSafeInteger(e.km) || e.km < meter(j, t) || e.km > 99999999)
+  const previous = 'code' in e ? j.orders.find((o) => o.id === e.id) : undefined
+  if (previous && (!belongs(t, previous) || previous.closed))
+    throw Error('Ordem indisponível para edição.')
+  const unchanged = previous?.km === e.km
+  if (!Number.isSafeInteger(e.km) || e.km < 0 || (!unchanged && e.km < meter(j, t)) || e.km > 99999999)
     throw Error('Confira a quilometragem e o último registro.')
   if (e.photos.length > 5) throw Error('Máximo de cinco fotos por registro.')
   if ('items' in e) {
@@ -142,6 +146,8 @@ export function validate(j: Journal, t: Truck, e: Inspection | Order) {
       throw Error('Esse número de OS já existe neste ambiente.')
     if (e.inspectionId && !j.inspections.some((i) => belongs(t, i) && i.id === e.inspectionId))
       throw Error('Inspeção não encontrada neste veículo.')
+    if (e.inspectionId && j.orders.some((o) => o.inspectionId === e.inspectionId && o.id !== e.id))
+      throw Error('Já existe uma OS vinculada à inspeção.')
     if (
       e.parts.some(
         (l) =>

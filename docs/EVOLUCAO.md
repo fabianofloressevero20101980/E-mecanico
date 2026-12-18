@@ -21,3 +21,9 @@ O painel inicial soma veículos, ordens abertas, inspeções com pendências e c
 O visualizador carrega sob demanda um arquivo local GLB ou glTF 2.0 com dados incorporados. Exibe progresso de leitura, valida o formato e bloqueia referências externas antes de montar a cena. O tema e o idioma ficam no perfil do navegador. As chaves de navegação, indicadores e formatação estão preparadas em três idiomas. O conteúdo técnico e parte dos formulários permanecem em português.
 
 O pacote portátil incorpora a ilustração e os recursos de visualização. A publicação PWA usa um manifesto e o cache versionado pelo conteúdo. Os cenários de interface foram adaptados ao painel inicial e ampliados para testar os fluxos de oficina.
+
+## Revisão de integridade
+
+Os exercícios e as respostas usam IDs também durante a navegação. O contador considera só exercícios guiados. Uma sessão guiada iniciada da frota cadastrada usa um exemplo, evitando copiar o identificador do caminhão para o novo relato de treinamento. Abrir um indicador mostra quais veículos contribuíram para aquele total. Um aviso crítico identifica o cadastro afetado. O mapa deixa explícito quando usa o S-Way como referência genérica para outro modelo.
+
+O formulário aguarda o processamento das fotos e recupera itens padrão removidos sem apagar respostas. Uma OS antiga mantém sua quilometragem ao receber uma correção de texto. O domínio impede edição de ordem encerrada, duplicação de vínculo e nova quilometragem regressiva. Os testes verificam esses casos e a correspondência dos IDs de respostas dos exercícios. O aviso offline aparece antes do conteúdo e o seletor de vista recebeu contraste próprio.

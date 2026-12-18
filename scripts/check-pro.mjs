@@ -26,7 +26,10 @@ const txt = (s) => p.getByText(s, { exact: true }).filter({ visible: true }).fir
 const click = (s) => txt(s).click()
 const shot = async (n) => {
   await p.waitForTimeout(200)
-  await p.screenshot({ path: out + '/' + n + '.png', fullPage: true })
+  await p.screenshot({
+    path: out + '/' + n + '.png',
+    fullPage: !['celular', 'claro', 'lab'].includes(n),
+  })
   console.log(n)
 }
 async function width(width, height = 844) {
@@ -113,6 +116,7 @@ try {
   await $('.reading').waitFor()
   await shot('bancada')
   await width(1440, 960)
+  await p.evaluate(() => window.scrollTo(0, 0))
   await shot('lab')
   await click('Modelos 3D')
   const geometry = Buffer.from(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]).buffer)
@@ -130,13 +134,11 @@ try {
       { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
     ],
   }
-  await p
-    .getByLabel('Abrir modelo')
-    .setInputFiles({
-      name: 'exemplo.gltf',
-      mimeType: 'model/gltf+json',
-      buffer: Buffer.from(JSON.stringify(json)),
-    })
+  await p.getByLabel('Abrir modelo').setInputFiles({
+    name: 'exemplo.gltf',
+    mimeType: 'model/gltf+json',
+    buffer: Buffer.from(JSON.stringify(json)),
+  })
   await txt('Restaurar vista').waitFor()
   await click('Garagem')
   await click('Adicionar veículo')

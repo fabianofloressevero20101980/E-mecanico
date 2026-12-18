@@ -14,34 +14,34 @@ import { scenarios, type Scenario } from './scenarios'
 import { Stage } from './Stage'
 import type { Case } from './store'
 
-const icons = [Gauge, BatteryCharging, Thermometer]
+const icons = { power: Gauge, slow: BatteryCharging, heat: Thermometer }
 
 export function Trial({
-  index,
+  scenarioId,
   change,
   history,
   run,
   explore,
 }: {
-  index: number
-  change: (index: number) => void
+  scenarioId: Scenario['id']
+  change: (id: Scenario['id']) => void
   history: Case[]
   run: (scenario: Scenario) => void
   explore: (scene: number, part?: number) => void
 }) {
   const [exploded, explode] = useState(true)
-  const current = scenarios[index]
-  const scene = sceneOf(routeFor(current.symptom)!.assembly)
+  const current = scenarios.find((s) => s.id === scenarioId)!
+  const scene = sceneOf(routeFor(current.id)!.assembly)
   const assembly = catalog[scene]
-  const done = scenarios.map((s) => history.some((c) => c.simulated && c.symptom === s.symptom))
-  const count = done.filter(Boolean).length
+  const done = new Set(history.filter((c) => c.guided && c.simulated).map((c) => c.symptomId))
+  const count = scenarios.filter((s) => done.has(s.id)).length
   return (
     <div className="trial">
       <div className="intro">
         <h1>Simulador de falhas</h1>
         <span className="tag">
           <FlaskConical />
-          Versão de teste
+          Treinamento
         </span>
       </div>
       <div className="trialGrid">
@@ -69,14 +69,14 @@ export function Trial({
             </small>
           </div>
           <div className="caseOptions">
-            {scenarios.map((scenario, i) => {
-              const Icon = icons[i]
+            {scenarios.map((scenario) => {
+              const Icon = icons[scenario.id]
               return (
                 <button
-                  key={scenario.symptom}
-                  aria-pressed={i === index}
+                  key={scenario.id}
+                  aria-pressed={scenario.id === scenarioId}
                   onClick={() => {
-                    change(i)
+                    change(scenario.id)
                     explode(true)
                   }}
                 >
@@ -86,11 +86,11 @@ export function Trial({
                   <span className="caseText">
                     <b>
                       {scenario.symptom}
-                      {done[i] && <CircleCheck aria-label="Caso salvo" />}
+                      {done.has(scenario.id) && <CircleCheck aria-label="Caso salvo" />}
                     </b>
                     <small>{scenario.hint}</small>
                   </span>
-                  <span className="caseChoice">{i === index && <Check />}</span>
+                  <span className="caseChoice">{scenario.id === scenarioId && <Check />}</span>
                 </button>
               )
             })}

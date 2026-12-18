@@ -9,7 +9,7 @@
     "build:teste": "tsc --noEmit && vite build --mode teste --outDir dist-teste && node scripts/offline.mjs teste",
     "build:local": "tsc --noEmit && node scripts/portable.mjs",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test tests/*.test.mts",
+    "test": "node --experimental-strip-types --test --test-isolation=none tests/*.test.mts",
     "test:ui": "node scripts/check.cjs",
     "test:pro": "node scripts/check-pro.mjs",
     "test:local": "node scripts/check-trial.mjs",

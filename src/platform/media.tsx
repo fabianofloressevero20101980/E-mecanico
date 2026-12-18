@@ -26,7 +26,15 @@ export function Photo({ image, alt }: { image: Blob; alt: string }) {
   }, [image])
   return url ? <img src={url} alt={alt} /> : null
 }
-export function Photos({ files, change }: { files: Blob[]; change?: (files: Blob[]) => void }) {
+export function Photos({
+  files,
+  change,
+  onProcessing,
+}: {
+  files: Blob[]
+  change?: (files: Blob[]) => void
+  onProcessing?: (busy: boolean) => void
+}) {
   const [busy, lock] = useState(false)
   return (
     <div className="photos">
@@ -51,6 +59,7 @@ export function Photos({ files, change }: { files: Blob[]; change?: (files: Blob
           {change && (
             <button
               className="remove"
+              disabled={busy}
               aria-label="Remover foto"
               type="button"
               onClick={() => change(files.filter((_, k) => k !== i))}
@@ -77,6 +86,7 @@ export function Photos({ files, change }: { files: Blob[]; change?: (files: Blob
                 return
               }
               lock(true)
+              onProcessing?.(true)
               try {
                 const updated = [...files]
                 for (const file of selected) updated.push(await compress(file))
@@ -85,6 +95,7 @@ export function Photos({ files, change }: { files: Blob[]; change?: (files: Blob
                 alert('Confira a imagem. Use JPEG, PNG ou WebP com até 15 MB.')
               } finally {
                 lock(false)
+                onProcessing?.(false)
               }
             }}
           />

@@ -284,3 +284,11 @@ body:has(.dark){background:#0d1117}
  .pro .progress span{font-size:10px}
  .pro .editor .buttonRow>*{white-space:normal}
 }
+
+.pro .stagebar .switch .on{background:#e8fff9;color:#0c3534}
+
+.pro .breakdown{margin:0 0 18px}
+.breakdown button span{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+.breakdown button b{text-align:left;overflow-wrap:anywhere}
+.metrics button[aria-expanded=true]{border-color:var(--teal);background:var(--pale)}
+.metrics strong{overflow-wrap:anywhere}

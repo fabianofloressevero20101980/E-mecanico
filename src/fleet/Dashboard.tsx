@@ -78,6 +78,7 @@ export function Dashboard({
   part,
   train,
   order,
+  openVehicle,
 }: {
   truck: Truck
   trucks: Truck[]
@@ -87,6 +88,7 @@ export function Dashboard({
   part: (id: string) => void
   train: (id: string) => void
   order: () => void
+  openVehicle: (id: string) => void
 }) {
   const { t, number, money, lang } = useText()
   const [selected, select] = useState('front')
@@ -100,13 +102,30 @@ export function Dashboard({
   const events = [...orders, ...inspections]
     .filter((e) => belongs(truck, e))
     .sort((a, b) => b.created.localeCompare(a.created))
-  const critical = pending.some((i) => i.items.some((f) => f.grade === 'critical'))
+  const critical = fleet.filter((t) =>
+    pending.some((i) => belongs(t, i) && i.items.some((f) => f.grade === 'critical')),
+  )
+  type Detail = 'active' | 'alerts' | 'spent'
+  const [detail, showDetail] = useState<Detail>()
   const metrics = [
-    [TruckIcon, t('vehicles'), fleet.length, 'garage'],
-    [Wrench, t('active'), open.length, 'orders'],
-    [ClipboardCheck, t('alerts'), pending.length, 'orders'],
-    [Wallet, t('spent'), money(total), 'orders'],
+    [TruckIcon, 'vehicles', fleet.length],
+    [Wrench, 'active', open.length],
+    [ClipboardCheck, 'alerts', pending.length],
+    [Wallet, 'spent', money(total)],
   ] as const
+  const details = fleet
+    .map((vehicle) => {
+      const ordersForVehicle = orders.filter((o) => belongs(vehicle, o) && o.closed)
+      const count =
+        detail === 'alerts'
+          ? pending.filter((i) => belongs(vehicle, i)).length
+          : detail === 'spent'
+            ? ordersForVehicle.length
+            : open.filter((o) => belongs(vehicle, o)).length
+      const amount = ordersForVehicle.reduce((sum, o) => sum + subtotal(o), 0)
+      return { vehicle, count, amount }
+    })
+    .filter((row) => row.count)
   async function addCover(file: File) {
     lock(true)
     try {
@@ -140,30 +159,61 @@ export function Dashboard({
         </div>
       </div>
       <section className="metrics">
-        {metrics.map(([Icon, name, value, dest]) => (
-          <button key={name} className="panel" onClick={() => to(dest)}>
+        {metrics.map(([Icon, name, value]) => (
+          <button
+            key={name}
+            className="panel"
+            aria-expanded={name === 'vehicles' ? undefined : detail === name}
+            onClick={() =>
+              name === 'vehicles' ? to('garage') : showDetail(detail === name ? undefined : name)
+            }
+          >
             <i>
               <Icon />
             </i>
             <span>
-              <small>{name}</small>
+              <small>{t(name)}</small>
               <strong>{value}</strong>
             </span>
           </button>
         ))}
       </section>
-      {critical && (
+      {detail && (
+        <section className="panel activity breakdown">
+          <div className="spread">
+            <h2>{t(detail)}</h2>
+            <button className="textbtn" onClick={() => showDetail(undefined)}>
+              {t('close')}
+            </button>
+          </div>
+          {!details.length && <p>{t('emptyGroup')}</p>}
+          {details.map(({ vehicle: v, count, amount }) => (
+            <button key={v.id} onClick={() => openVehicle(v.id)}>
+              <b>
+                {v.model} {v.origin === 'fleet' && v.tag}
+              </b>
+              <span>
+                {detail === 'spent' ? money(amount) : number(count)} <ChevronRight />
+              </span>
+            </button>
+          ))}
+        </section>
+      )}
+      {critical.length > 0 && (
         <p className="caution">
           <ShieldAlert />
-          Há irregularidade crítica registrada neste grupo de veículos. Interrompa o uso do veículo
-          afetado e acione assistência.
+          Irregularidade crítica em{' '}
+          {critical
+            .map((v) => [v.model, v.origin === 'fleet' && v.tag].filter(Boolean).join(' · '))
+            .join(', ')}
+          . Interrompa o uso e acione assistência.
         </p>
       )}
       <div className="dashGrid">
         <section className="panel vehicleMap">
           <div className="mapTitle spread">
             <div>
-              <small>{t('map')}</small>
+              <small>{!cover && truck.modelId !== 'iveco.s-way' ? t('exampleMap') : t('map')}</small>
               <h2>{truck.model}</h2>
             </div>
             <label className="upload" title="Foto do veículo">

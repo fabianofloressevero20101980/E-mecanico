@@ -73,6 +73,7 @@ export function InspectionForm({
   const minimum = meter(journal, truck)
   const [km, setKm] = useState(minimum ? String(minimum) : '')
   const [items, set] = useState((journal.templates[truck.id] ?? inspectionPoints).map(newItem))
+  const [processing, processingPhotos] = useState(false)
   const [photos, change] = useState<Blob[]>([])
   const [extra, name] = useState('')
   const [error, warn] = useState('')
@@ -108,6 +109,7 @@ export function InspectionForm({
       <form
         onSubmit={async (e) => {
           e.preventDefault()
+          if (processing || busy) return
           if (custom) {
             add()
             return
@@ -146,6 +148,23 @@ export function InspectionForm({
                     <Plus />
                     Incluir item
                   </button>
+                  {inspectionPoints.some((p) => !items.some((i) => i.id === p.id)) && (
+                    <button
+                      className="secondary"
+                      type="button"
+                      onClick={() => {
+                        set([
+                          ...items,
+                          ...inspectionPoints
+                            .filter((p) => !items.some((i) => i.id === p.id))
+                            .map(newItem),
+                        ])
+                        notify('')
+                      }}
+                    >
+                      Restaurar itens padrão
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="primary"
@@ -236,14 +255,14 @@ export function InspectionForm({
               </p>
             )}
             <Meter minimum={minimum} value={km} change={setKm} />
-            <Photos files={photos} change={change} />
+            <Photos files={photos} change={change} onProcessing={processingPhotos} />
             {message && <p role="status">{message}</p>}
             {error && (
               <p role="alert" className="caution">
                 {error}
               </p>
             )}
-            <button type="submit" className="primary block" disabled={custom || busy}>
+            <button type="submit" className="primary block" disabled={custom || busy || processing}>
               <ClipboardCheck />
               Salvar inspeção
             </button>
@@ -264,8 +283,8 @@ function OrderForm({
   order,
   close,
 }: Props & { inspection?: Inspection; order?: Order; close: () => void }) {
-  const minimum = meter(journal, truck)
-  const [km, setKm] = useState(minimum ? String(minimum) : '')
+  const minimum = order?.km ?? meter(journal, truck)
+  const [km, setKm] = useState(order ? String(order.km) : minimum ? String(minimum) : '')
   const [code, number] = useState(order?.code ?? 'OS-' + id().slice(0, 7).toUpperCase())
   const [service, describe] = useState(
     order?.service ??
@@ -275,6 +294,7 @@ function OrderForm({
         .join('\n') ??
       '',
   )
+  const [processing, processingPhotos] = useState(false)
   const [photos, change] = useState<Blob[]>(order?.photos ?? [])
   const [labor, cost] = useState(String((order?.labor ?? 0) / 100))
   const [parts, lines] = useState<Draft[]>(
@@ -311,6 +331,7 @@ function OrderForm({
       className="panel pad orderEditor"
       onSubmit={async (e) => {
         e.preventDefault()
+        if (processing || busy) return
         try {
           const record: Order = {
             ...entry(truck, km, photos),
@@ -423,7 +444,7 @@ function OrderForm({
           </button>
         </div>
       ))}
-      <Photos files={photos} change={change} />
+      <Photos files={photos} change={change} onProcessing={processingPhotos} />
       <div className="spread">
         <h3>Total da OS</h3>
         <strong>{total}</strong>
@@ -444,7 +465,7 @@ function OrderForm({
           {error}
         </p>
       )}
-      <button className="primary block" disabled={busy}>
+      <button className="primary block" disabled={busy || processing}>
         <Check />
         {finish ? 'Salvar e encerrar OS' : 'Salvar OS'}
       </button>

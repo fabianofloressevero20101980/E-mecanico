@@ -64,5 +64,9 @@ test('Respostas distintas alteram a hipótese sem decretar troca', () => {
   assert.equal(assess('no-crank', 'unlit').partId, 'battery.distribution')
   assert.equal(assess('no-crank', 'cranking').partId, null)
   assert.equal(basic('Pressão de admissão'), 'pressao de admissao')
-  for (const s of scenarios) assert.equal(s.possible.length, routeFor(s.symptom)!.choices.length)
+  for (const s of scenarios) {
+    const route = routeFor(s.id)!
+    assert.equal(route.name, s.symptom)
+    assert.deepEqual(Object.keys(s.possible).sort(), route.choices.map((c) => c.id).sort())
+  }
 })

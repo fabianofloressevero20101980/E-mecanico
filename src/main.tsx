@@ -67,7 +67,7 @@ function App() {
   const [fault, init] = useState<Fault>('restriction')
   const [order, request] = useState<string>()
   const data = useJournal()
-  const [scenarioIndex, chooseScenario] = useState(0)
+  const [scenarioId, chooseScenario] = useState<Scenario['id']>('power')
   const [simulation, simulate] = useState<Scenario>()
   const [modal, setModal] = useState<ModalType>(null)
   const [query, search] = useState('')
@@ -86,7 +86,10 @@ function App() {
   const set = catalog[scene],
     part = set.items[selected]
   const [back, goBack] = useState(false)
-  const truck = (back && history.find((item) => item.id === current)?.truck) || active
+  const truck =
+    simulation && active.origin === 'fleet'
+      ? examples[0]
+      : (back && history.find((item) => item.id === current)?.truck) || active
   const [diagKey, setDiagKey] = useState(0)
   const shelfScene = page === 'trial' ? -1 : scene
   function to(p: Page) {
@@ -175,6 +178,17 @@ function App() {
   return (
     <Locale.Provider value={lang}>
       <Shell {...{ page, to, truck, look, language }} help={() => setModal('help')}>
+        {portable && (
+          <aside className="offline">
+            <Info size={16} />
+            Cópia local · Histórico temporário
+          </aside>
+        )}
+        {!portable && !online && (
+          <aside className="offline">
+            <WifiOff size={16} /> Sem conexão · Dados deste aparelho
+          </aside>
+        )}
         {data.status === 'blocked' && (
           <p className="caution" role="alert">
             Diário indisponível. Confira as permissões de armazenamento e recarregue.
@@ -192,6 +206,9 @@ function App() {
               to('bench')
             }}
             order={() => showOrder('new')}
+            openVehicle={(id) => {
+              if (setVehicleId(id)) showOrder()
+            }}
           />
         )}
         {data.status === 'ready' && page === 'check' && (
@@ -202,22 +219,11 @@ function App() {
         )}
         {page === 'bench' && <Bench initial={fault} quick={() => to('trial')} />}
         {page === 'models' && <ImportModel />}
-        {portable && (
-          <aside className="offline">
-            <Info size={16} />
-            Cópia local · Histórico temporário
-          </aside>
-        )}
-        {!portable && !online && (
-          <aside className="offline">
-            <WifiOff size={16} /> Sem conexão · Dados deste aparelho
-          </aside>
-        )}
         {(page === 'trial' || page === 'explore') && (
           <main className="wrap">
             {page === 'trial' ? (
               <Trial
-                index={scenarioIndex}
+                scenarioId={scenarioId}
                 change={chooseScenario}
                 history={history}
                 run={runScenario}
@@ -277,9 +283,9 @@ function App() {
                           <span>{set.items.length}</span>
                         </div>
                         <div className="partlist">
-                          {set.items.map(({ name }, i) => (
+                          {set.items.map(({ name, id }, i) => (
                             <button
-                              key={i}
+                              key={id}
                               onClick={() => {
                                 select(i)
                                 if (window.innerWidth <= 760) window.scrollTo(0, 0)
@@ -395,16 +401,11 @@ function App() {
         {page === 'records' && (
           <Records
             {...{ history, saveHistory, focus, current }}
-            nextCase={
-              true
-                ? (symptom) => {
-                    chooseScenario(
-                      (scenarios.findIndex((s) => s.symptom === symptom) + 1) % scenarios.length,
-                    )
-                    to('trial')
-                  }
-                : undefined
-            }
+            nextCase={(symptomId) => {
+              const next = (scenarios.findIndex((s) => s.id === symptomId) + 1) % scenarios.length
+              chooseScenario(scenarios[next].id)
+              to('trial')
+            }}
             diagnose={() => diagnose()}
             view={(idx, id) => {
               openScene(idx, id)
@@ -424,8 +425,9 @@ function App() {
             <div className="prose">
               {trialBuild && (
                 <p>
-                  Na aba de teste, escolha um dos três casos e toque em “Iniciar simulação”. Use dados
-                  fictícios. Os relatos de teste ficam separados dos registros do aplicativo original.
+                  Em Casos guiados, escolha um dos três exercícios e toque em “Iniciar simulação”. Use
+                  dados fictícios. Os relatos de teste ficam separados dos registros do aplicativo
+                  original.
                 </p>
               )}
               <p>

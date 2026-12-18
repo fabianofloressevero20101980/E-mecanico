@@ -334,18 +334,20 @@ export function Diagnosis({
 }) {
   const [step, advance] = useState(simulation ? (routeFor(initial)!.critical ? 3 : 2) : 0),
     [symptom, setSymptom] = useState(initial)
-  const [choice, answer] = useState(-1),
+  const [choice, answer] = useState('unknown'),
     [note, setNote] = useState('')
   const route = routeFor(symptom)
-  const result = assess(symptom, route?.choices[choice]?.id ?? 'unknown')
+  const result = assess(symptom, choice)
   const link = locate(result.partId)
   const hypothesis = !result.risk && simulation?.possible[choice]
   const text = hypothesis || result.text
-  const response = route?.choices[choice]?.label ?? (route && !route.critical ? 'Não sei informar' : '')
+  const response =
+    route?.choices.find((c) => c.id === choice)?.label ??
+    (route && !route.critical ? 'Não sei informar' : '')
   const hazard = 'Sinal de risco ou alerta desconhecido'
   function next(s: string) {
     setSymptom(s)
-    answer(-1)
+    answer('unknown')
     advance(!routeFor(s) || routeFor(s)?.critical ? 3 : 2)
     window.scrollTo(0, 0)
   }
@@ -363,7 +365,7 @@ export function Diagnosis({
     else if ((step === 3 && route?.critical) || step === 2) advance(1)
     else advance(step - 1)
   }
-  function respond(n: number) {
+  function respond(n: string) {
     answer(n)
     advance(3)
     window.scrollTo(0, 0)
@@ -453,12 +455,14 @@ export function Diagnosis({
                   ? 'Escolha uma resposta para ver como a orientação muda.'
                   : 'Escolha a opção que melhor descreve o ocorrido.'}
               </p>
-              {[...route!.choices.map((c) => c.label), 'Não sei informar'].map((s, i) => (
-                <button className="option" key={s} onClick={() => respond(i)}>
-                  {s}
-                  <ChevronRight />
-                </button>
-              ))}
+              {[...route!.choices, { id: 'unknown', label: 'Não sei informar' }].map(
+                ({ id, label }) => (
+                  <button className="option" key={id} onClick={() => respond(id)}>
+                    {label}
+                    <ChevronRight />
+                  </button>
+                ),
+              )}
             </>
           )}
           {step === 3 && (
@@ -511,11 +515,12 @@ export function Diagnosis({
                     truck,
                     symptom,
                     symptomId: route?.id ?? 'hazard',
-                    choiceId: route?.choices[choice]?.id ?? 'unknown',
+                    choiceId: choice,
                     answer: response,
                     note: result.risk ? '' : note.trim(),
                     ...result,
                     text,
+                    guided: !!simulation,
                     simulated: !!simulation || truck.origin === 'demo',
                   })
                 }
@@ -555,7 +560,7 @@ export function Records({
 }) {
   const c = history.find((h) => h.id === current)
   const link = locate(c?.partId)
-  const [sim, simMode] = useState(Boolean(history[0]?.simulated))
+  const [sim, simMode] = useState(Boolean(c?.simulated ?? history[0]?.simulated))
   const [filter, choose] = useState('')
   const [outcome, set] = useState('')
   const [editing, edit] = useState(false)
@@ -609,8 +614,8 @@ export function Records({
               <ChevronRight />
             </button>
           )}
-          {c.simulated && nextCase && (
-            <button className="primary block" onClick={() => nextCase(c.symptom)}>
+          {c.guided && nextCase && (
+            <button className="primary block" onClick={() => nextCase(c.symptomId)}>
               <Activity />
               Testar outro caso
             </button>

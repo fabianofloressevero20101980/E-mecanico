@@ -24,6 +24,7 @@ export function migrateCase(old: OldCase, trial: boolean): Case {
     truck: migrateTruck(truck, trial),
     symptomId: route?.id ?? 'unknown',
     choiceId: route?.choices.find((c) => c.label === old.answer)?.id ?? 'unknown',
+    guided: !!old.simulated,
     simulated: !!old.simulated || trial || truck.id.startsWith('demo-'),
     partId: old.risk ? null : (legacy[scene]?.parts?.[part] ?? null),
   }
