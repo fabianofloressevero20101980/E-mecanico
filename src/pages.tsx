@@ -19,7 +19,10 @@ import {
 import { asset, assess, catalog, groups, img, routes, routeFor, locate, type Truck } from './catalog'
 import { date, id, portable, report, vehicle, type Case } from './store'
 import type { Scenario } from './scenarios'
-import { identify } from './domain/vehicles'
+import { Photo } from './platform/media'
+import { trialBuild } from './store'
+import { belongs, type Journal } from './domain/workshop'
+import { identify, models } from './domain/vehicles'
 import { Stage } from './Stage'
 
 function PartPreview({ scene, part }: { scene: number; part: number }) {
@@ -49,12 +52,14 @@ function PartPreview({ scene, part }: { scene: number; part: number }) {
 }
 
 export function Garage({
+  journal,
   trucks,
   setTrucks,
   truck,
   choose,
   history,
 }: {
+  journal: Journal
   trucks: Truck[]
   setTrucks: (t: Truck[]) => boolean
   truck: Truck
@@ -64,6 +69,15 @@ export function Garage({
   const [edit, set] = useState<Truck>()
   const change = (k: keyof Truck, value: string) => edit && set({ ...edit, [k]: value })
   const remove = (v: Truck) => {
+    if (
+      [...journal.inspections, ...journal.orders].some((e) => belongs(v, e)) ||
+      journal.covers[v.id]
+    ) {
+      alert(
+        'Veículo com prontuário ou foto vinculada. Mantenha o cadastro para preservar o acesso aos dados.',
+      )
+      return
+    }
     if (window.confirm('Remover ' + v.model + ' da garagem? O histórico será mantido.')) {
       const left = trucks.filter((t) => t.id !== v.id)
       if (setTrucks(left)) {
@@ -82,12 +96,12 @@ export function Garage({
             onClick={() =>
               set({
                 id: '',
-                origin: 'fleet',
+                origin: trialBuild ? 'demo' : 'fleet',
                 make: '',
                 modelId: 'custom',
                 model: '',
                 year: '',
-                axle: '6x4',
+                axle: '',
                 tag: '',
                 motor: '',
               })
@@ -130,6 +144,33 @@ export function Garage({
             </button>
           </div>
           <label>
+            Perfil
+            <select
+              value={edit.origin}
+              disabled={!!edit.id || trialBuild}
+              onChange={(e) => change('origin', e.target.value)}
+            >
+              <option value="fleet">Frota cadastrada</option>
+              <option value="demo">Demonstração</option>
+            </select>
+          </label>
+          <label>
+            Modelo de referência
+            <select
+              value={identify(edit.model).modelId}
+              onChange={(e) =>
+                change('model', models.find((m) => m.id === e.target.value)?.model ?? '')
+              }
+            >
+              <option value="custom">Outra marca ou modelo</option>
+              {models.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.model}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
             Marca e modelo
             <input
               placeholder="Ex. Mercedes-Benz Actros 2651"
@@ -147,8 +188,7 @@ export function Garage({
                 type="number"
                 min="1950"
                 max={new Date().getFullYear() + 2}
-                placeholder="2024"
-                required
+                placeholder="Opcional"
                 value={edit.year}
                 onChange={(e) => change('year', e.target.value)}
               />
@@ -156,6 +196,7 @@ export function Garage({
             <label>
               Tração
               <select value={edit.axle} onChange={(e) => change('axle', e.target.value)}>
+                <option value="">Não informada</option>
                 {[
                   '4x2',
                   '4x4',
@@ -174,6 +215,20 @@ export function Garage({
               </select>
             </label>
           </div>
+          {!edit.id && (
+            <label>
+              Quilometragem inicial (opcional)
+              <input
+                type="number"
+                min={0}
+                max={99999999}
+                value={edit.km ?? ''}
+                onChange={(e) =>
+                  set({ ...edit, km: e.target.value ? Number(e.target.value) : undefined })
+                }
+              />
+            </label>
+          )}
           <label>
             Motor (opcional)
             <input
@@ -230,13 +285,21 @@ export function Garage({
                   </button>
                 </div>
                 <button className="chooseTruck" onClick={() => choose(v.id)}>
-                  <img src={asset('/caminhao.png')} alt="" />
+                  <small>{v.origin === 'demo' ? 'Demonstração' : 'Frota cadastrada'}</small>
+                  {journal.covers[v.id] ? (
+                    <Photo image={journal.covers[v.id].photo} alt={v.model} />
+                  ) : (
+                    <img
+                      src={asset(v.modelId === 'iveco.s-way' ? '/iveco.png' : '/caminhao.png')}
+                      alt="Ilustração"
+                    />
+                  )}
                   <h2>{v.model}</h2>
                   <p>{[v.year, v.axle, v.motor, v.tag].filter(Boolean).join(' · ')}</p>
                   <div className="spread">
                     <small>{history.filter((c) => c.truck.id === v.id).length} no histórico</small>
                     <span className="textbtn">
-                      {truck.id === v.id ? 'Abrir catálogo' : 'Selecionar'}
+                      {truck.id === v.id ? 'Ver painel' : 'Selecionar'}
                       <ChevronRight />
                     </span>
                   </div>
@@ -245,8 +308,7 @@ export function Garage({
             ))}
           </div>
           <small className="disclaimer">
-            <Info />
-            Os dois veículos iniciais são exemplos editáveis.{' '}
+            <Info />O perfil de demonstração mantém dados separados da frota cadastrada.{' '}
             {portable
               ? 'As alterações duram até recarregar a página.'
               : 'Os registros ficam neste navegador.'}
@@ -493,11 +555,14 @@ export function Records({
 }) {
   const c = history.find((h) => h.id === current)
   const link = locate(c?.partId)
+  const [sim, simMode] = useState(Boolean(history[0]?.simulated))
   const [filter, choose] = useState('')
   const [outcome, set] = useState('')
   const [editing, edit] = useState(false)
-  const visible = history.filter((h) => !filter || h.truck.id === filter)
-  const trucks = [...new Map(history.map((r) => [r.truck.id, r.truck])).values()]
+  const visible = history.filter((h) => !!h.simulated === sim && (!filter || h.truck.id === filter))
+  const trucks = [
+    ...new Map(history.filter((h) => !!h.simulated === sim).map((r) => [r.truck.id, r.truck])).values(),
+  ]
   function save(outcome: string) {
     if (saveHistory(history.map((v) => (v.id === current ? { ...v, outcome } : v)))) {
       edit(false)
@@ -660,6 +725,29 @@ export function Records({
         </section>
       ) : (
         <>
+          <div className="buttonRow">
+            <button
+              aria-pressed={!sim}
+              className={sim ? 'secondary' : 'primary'}
+              onClick={() => {
+                simMode(false)
+                choose('')
+              }}
+            >
+              Frota cadastrada
+            </button>
+            <button
+              aria-pressed={sim}
+              className={sim ? 'primary' : 'secondary'}
+              onClick={() => {
+                simMode(true)
+                choose('')
+              }}
+            >
+              Simulações
+            </button>
+          </div>
+          {!visible.length && <p>Nenhum relato neste grupo.</p>}
           <select
             className="filter"
             aria-label="Filtrar por veículo"

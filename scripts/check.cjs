@@ -1,8 +1,10 @@
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
-const out = process.env.QA_DIR || '../scratch/apresentacao'
+const out = process.env.QA_DIR || 'test-results/legacy'
 const fs = require('node:fs/promises')
 async function run() {
+  const { preview } = await import('vite')
+  const server = await preview({ preview: { host: '127.0.0.1', port: 3492, strictPort: true } })
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
     args: ['--enable-unsafe-swiftshader', '--no-sandbox'],
@@ -41,9 +43,14 @@ async function run() {
     p.on('console', (m) => {
       if (m.type() === 'error') console.log(m.text().slice(0, 200))
     })
-    const res = await p.goto('http://127.0.0.1:3000/', { waitUntil: 'domcontentloaded' })
+    const res = await p.goto('http://127.0.0.1:3492/', { waitUntil: 'domcontentloaded' })
     assert.equal(res.status(), 200)
     console.log(await p.title())
+    const menu = async (label) => {
+      if (p.viewportSize().width <= 900) await p.locator('.dock').getByText('Mais').click()
+      await p.locator('.rail').getByText(label, { exact: true }).click()
+    }
+    await menu('Catálogo 3D')
     await p.evaluate(() => document.fonts.ready)
     await $('.tools').waitFor({ timeout: 65000 })
     await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
@@ -64,13 +71,13 @@ async function run() {
     await click('[aria-label="Aproximar"]')
     await click('[aria-label="Restaurar vista"]')
     await click('[aria-label="Sair da tela cheia"]')
-    await click('.search')
+    await click('.quickSearch')
     await $('dialog input').fill('burro')
     await click('.resultList button')
     await $('h2:has-text("Motor de partida")').first().waitFor()
     await text('Todos os componentes')
     for (let i = 0; i < 6; i++) await click('.track button:nth-child(' + (i + 1) + ')')
-    await click('nav button:nth-child(2)')
+    await menu('Diagnóstico')
     await shot('safe')
     await text('Estou parado, sem sinal de risco')
     await text('Perda de força')
@@ -89,7 +96,7 @@ async function run() {
     await text('Reabrir')
     await click('.relevant')
     await text('Voltar ao relato')
-    await click('nav button:nth-child(4)')
+    await menu('Garagem')
     await text('Adicionar veículo')
     await $('input').nth(0).fill('Mercedes-Benz Actros 2651')
     await $('input').nth(1).fill('2023')
@@ -98,22 +105,22 @@ async function run() {
     await ctx.setOffline(true)
     await p.reload({ waitUntil: 'domcontentloaded' })
     await $('header b:has-text("Actros")').waitFor()
-    await click('nav button:nth-child(3)')
+    await menu('Histórico')
     await text('Perda de força')
     await text('Apenas sob carga')
-    await click('nav button:nth-child(2)')
+    await menu('Diagnóstico')
     await text('Estou parado, sem sinal de risco')
     await text('Temperatura alta')
     await $('h2:has-text("Acione assistência")').waitFor()
     await shot('risk')
-    await click('nav button:first-child')
+    await menu('Catálogo 3D')
     await $('.tools').waitFor({ timeout: 60000 })
     await shot('offline')
-    await click('nav button:nth-child(4)')
+    await menu('Garagem')
     await shot('garage')
     await ctx.setOffline(false)
     await width(1440, 900)
-    await click('nav button:nth-child(2)')
+    await menu('Diagnóstico')
     await shot('diagnosis')
     const second = await browser.newContext({
       viewport: { width: 375, height: 760 },
@@ -124,7 +131,8 @@ async function run() {
       HTMLCanvasElement.prototype.getContext = () => null
     })
     const old = await second.newPage()
-    await old.goto('http://127.0.0.1:3000/')
+    await old.goto('http://127.0.0.1:3492/')
+    await old.locator('.dock').getByText('Catálogo 3D').tap()
     await old.getByText('Vista 2D', { exact: false }).first().waitFor()
     await old.locator('.partlist button').nth(1).tap()
     await old.getByText('Isolar peça').tap()
@@ -134,6 +142,7 @@ async function run() {
     console.log('Fluxos validados')
   } finally {
     await browser.close()
+    await server.close()
   }
 }
 run().catch((e) => {

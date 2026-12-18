@@ -1,6 +1,6 @@
 {
   "name": "eixo-3d",
-  "version": "0.1.0",
+  "version": "2.0.0-beta.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.mts",
     "test:ui": "node scripts/check.cjs",
+    "test:pro": "node scripts/check-pro.mjs",
     "test:local": "node scripts/check-trial.mjs",
     "render": "node scripts/render.mjs"
   },

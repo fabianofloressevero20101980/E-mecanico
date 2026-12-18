@@ -28,6 +28,7 @@ async function uri(file) {
 const images = {}
 for (const name of [
   '/marca.svg',
+  '/iveco.png',
   '/caminhao.png',
   ...(await readdir('public/pecas')).map((p) => '/pecas/' + p),
 ]) {

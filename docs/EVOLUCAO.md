@@ -13,3 +13,11 @@ O diário IndexedDB salva ordens, inspeções e imagens recodificadas em uma tra
 ## Bancada
 
 O motor em simulation/engine.ts funciona fora do React, sem relógio, rede ou acesso ao veículo. Oito hipóteses podem ser comparadas com uma referência sem falha. As grandezas são índices sem unidade entre zero e um. Os coeficientes e limites são escolhas pedagógicas. A perda no filtro cresce com o quadrado da demanda e a fuga altera a retenção. O sinal pode divergir da pressão calculada. O modelo elétrico separa perda na fonte e no retorno. A dissipação térmica depende da circulação, da abertura e da ventilação. Cada avanço integra um passo explícito com saturação. O bloqueio persiste até reiniciar a experiência. Não há correspondência com tempo físico, uma curva real ou um limite operacional.
+
+## Interface integrada
+
+O painel inicial soma veículos, ordens abertas, inspeções com pendências e custos das ordens encerradas por grupo. A navegação tem barra lateral em telas amplas e barra inferior no celular. A garagem cadastra veículos por modelo e preserva os exemplos da versão anterior. O exemplo inicial é o Iveco S-Way, sem configuração presumida de motor, ano ou eixos. A imagem de abertura foi gerada para uso ilustrativo neste projeto. O usuário pode anexar sua própria foto e posicionar as regiões. O checklist guarda o modelo por veículo e permite gerar uma OS vinculada. O prontuário mostra a sequência de registros, as evidências fotográficas e o custo detalhado. Há exportação textual de relatos e ordens.
+
+O visualizador carrega sob demanda um arquivo local GLB ou glTF 2.0 com dados incorporados. Exibe progresso de leitura, valida o formato e bloqueia referências externas antes de montar a cena. O tema e o idioma ficam no perfil do navegador. As chaves de navegação, indicadores e formatação estão preparadas em três idiomas. O conteúdo técnico e parte dos formulários permanecem em português.
+
+O pacote portátil incorpora a ilustração e os recursos de visualização. A publicação PWA usa um manifesto e o cache versionado pelo conteúdo. Os cenários de interface foram adaptados ao painel inicial e ampliados para testar os fluxos de oficina.

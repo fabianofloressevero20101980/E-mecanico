@@ -15,7 +15,17 @@ export type Case = {
   outcome?: string
   simulated?: boolean
 }
-export type Page = 'trial' | 'explore' | 'diagnosis' | 'records' | 'garage'
+export type Page =
+  | 'home'
+  | 'orders'
+  | 'check'
+  | 'bench'
+  | 'models'
+  | 'trial'
+  | 'explore'
+  | 'diagnosis'
+  | 'records'
+  | 'garage'
 export const trialBuild = import.meta.env.MODE === 'teste'
 export const portable = trialBuild && !['https:', 'http:'].includes(location.protocol)
 export const id = () =>
