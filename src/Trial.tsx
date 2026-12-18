@@ -9,7 +9,7 @@ import {
   Play,
   Thermometer,
 } from 'lucide-react'
-import { catalog, routes } from './catalog'
+import { catalog, routeFor, sceneOf } from './catalog'
 import { scenarios, type Scenario } from './scenarios'
 import { Stage } from './Stage'
 import type { Case } from './store'
@@ -31,7 +31,7 @@ export function Trial({
 }) {
   const [exploded, explode] = useState(true)
   const current = scenarios[index]
-  const scene = routes[current.symptom][3]
+  const scene = sceneOf(routeFor(current.symptom)!.assembly)
   const assembly = catalog[scene]
   const done = scenarios.map((s) => history.some((c) => c.simulated && c.symptom === s.symptom))
   const count = done.filter(Boolean).length

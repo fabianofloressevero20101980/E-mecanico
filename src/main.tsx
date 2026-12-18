@@ -20,8 +20,9 @@ import {
   WifiOff,
   X,
 } from 'lucide-react'
-import { asset, basic, catalog, examples, img, symptoms } from './catalog'
+import { asset, basic, catalog, examples, img, symptoms, routes } from './catalog'
 import { portable, trialBuild, useLocal, type Case, type Page } from './store'
+import { migrate } from './domain/migration'
 import { Trial } from './Trial'
 import { scenarios, type Scenario } from './scenarios'
 import { Stage } from './Stage'
@@ -154,7 +155,7 @@ function App() {
     ...(!norm || basic(s.name + ' ' + s.system).includes(norm) ? [{ name: s.name, si, i: -1 }] : []),
     ...(!norm
       ? []
-      : s.items.flatMap(([name, _, alt], i) =>
+      : s.items.flatMap(({ name, aliases: alt }, i) =>
           basic(name + ' ' + (alt || '')).includes(norm) ? [{ name, si, i }] : [],
         )),
   ])
@@ -290,7 +291,7 @@ function App() {
                         <span>{set.items.length}</span>
                       </div>
                       <div className="partlist">
-                        {set.items.map(([name], i) => (
+                        {set.items.map(({ name }, i) => (
                           <button
                             key={i}
                             onClick={() => {
@@ -323,18 +324,19 @@ function App() {
                           <img src={img(scene, selected)} alt="" />
                           <div>
                             <small>Componente {selected + 1} de 8</small>
-                            <h2>{part[0]}</h2>
+                            <h2>{part.name}</h2>
                           </div>
                         </div>
-                        <p>{part[1]}</p>
+                        <p>{part.description}</p>
                         <button className="secondary block" onClick={() => isolate(!isolated)}>
                           <Scan />
                           {isolated ? 'Mostrar conjunto' : 'Isolar peça'}
                         </button>
                         <div className="related">
                           <h3>Sintomas do sistema</h3>
-                          {symptoms
-                            .slice(Math.floor(scene / 2) * 4, Math.floor(scene / 2) * 4 + 4)
+                          {routes
+                            .filter((r) => r.group === set.group)
+                            .map((r) => r.name)
                             .map((n) => (
                               <button key={n} onClick={() => diagnose(n)}>
                                 {n}
@@ -525,7 +527,24 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+const root = createRoot(document.getElementById('root')!)
+try {
+  if (!portable) migrate(localStorage, trialBuild)
+  root.render(<App />)
+} catch {
+  root.render(
+    <main className="wrap sub">
+      <h1>Dados locais indisponíveis</h1>
+      <p>
+        O histórico original foi preservado. Confira as permissões e o espaço deste navegador antes de
+        recarregar.
+      </p>
+      <button className="primary" onClick={() => location.reload()}>
+        Tentar novamente
+      </button>
+    </main>,
+  )
+}
 if (import.meta.env.PROD && !portable && 'serviceWorker' in navigator) {
   navigator.serviceWorker
     .register('/sw.js')

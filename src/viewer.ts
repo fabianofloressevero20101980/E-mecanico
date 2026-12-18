@@ -1,3 +1,5 @@
+import { catalog, originalSlot } from './catalog.ts'
+import { legacy } from './domain/legacy.ts'
 import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -107,7 +109,7 @@ export function createViewer(
         v(5.3, 4, 10),
         v(5.2, 3.5, 11),
         v(7.5, 3.8, 10),
-      ][state.scene] || v(6, 4, 10),
+      ][originalSlot(state.scene)] || v(6, 4, 10),
     )
     if (state.isolate) camera.position.set(7.9, 5, 10)
     camera.position.setLength(28)
@@ -131,20 +133,27 @@ export function createViewer(
       [0, 1, 3, 4],
       [0, 3, 6, 7],
       [0, 2, 3, 7],
-    ][state.scene]
-    for (const part of spots) {
+    ][originalSlot(state.scene)]
+    for (const ordinal of spots) {
+      const part = catalog[state.scene].items.findIndex(
+        (i) => i.id === legacy[originalSlot(state.scene)].parts[ordinal],
+      )
       const a = new T.Box3().setFromObject(parts[part]).getCenter(v())
-      if (state.scene === 0) {
-        if (part === 0) a.add(v(-0.53, 0.61, 0.92))
-        if (part === 1) a.add(v(0.01, 0.6, 0.685))
-        if (part === 2) a.add(v(0.13, 0.41, 0.69))
-        if (part === 3) a.add(v(0, -0.96, 0.6))
+      if (catalog[state.scene].id === 'filter') {
+        if (ordinal === 0) a.add(v(-0.53, 0.61, 0.92))
+        if (ordinal === 1) a.add(v(0.01, 0.6, 0.685))
+        if (ordinal === 2) a.add(v(0.13, 0.41, 0.69))
+        if (ordinal === 3) a.add(v(0, -0.96, 0.6))
       }
       a.project(camera)
       const ax = (a.x + 1) * width * 0.5,
         ay = (1 - a.y) * height * 0.5
       const mobile = width < 540,
-        dir = (part === 3 && state.scene === 0) || (ay > height * 0.55 && state.scene !== 0) ? 1 : -1
+        dir =
+          (ordinal === 3 && catalog[state.scene].id === 'filter') ||
+          (ay > height * 0.55 && catalog[state.scene].id !== 'filter')
+            ? 1
+            : -1
       const y = Math.min(
         height - 74,
         Math.max(74, ay + dir * Math.min(mobile ? 54 : 83, height * 0.167)),
@@ -253,7 +262,7 @@ export function createViewer(
       parts.filter((p) => p.visible),
       true,
     )[0]
-    if (hit) pick(hit.object.parent!.userData.id)
+    if (hit) pick(parts.findIndex((p) => p.userData.id === hit.object.parent!.userData.id))
   }
   controls.addEventListener('change', schedule)
   canvas.addEventListener('pointerdown', start)

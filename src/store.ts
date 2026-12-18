@@ -9,8 +9,9 @@ export type Case = {
   text: string
   risk: boolean
   note: string
-  scene: number
-  part: number
+  symptomId: string
+  choiceId: string
+  partId: string | null
   outcome?: string
   simulated?: boolean
 }
@@ -20,7 +21,7 @@ export const portable = trialBuild && !['https:', 'http:'].includes(location.pro
 export const id = () =>
   crypto.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2)
 export function useLocal<T>(key: string, initial: T) {
-  const name = (trialBuild ? 'eixo3d.teste.1.' : 'eixo3d.1.') + key
+  const name = (trialBuild ? 'eixo3d.teste.2.' : 'eixo3d.2.') + key
   const [value, setValue] = useState<T>(() => {
     if (portable) return initial
     try {
@@ -55,7 +56,9 @@ export const date = (s: string) =>
   })
 export function report(c: Case) {
   return [
-    c.simulated ? 'EIXO 3D  /  SIMULAÇÃO • CASO FICTÍCIO' : 'EIXO 3D  /  RELATO PARA A OFICINA',
+    c.simulated || c.truck.origin === 'demo'
+      ? 'EIXO 3D  /  SIMULAÇÃO • CASO FICTÍCIO'
+      : 'EIXO 3D  /  RELATO PARA A OFICINA',
     date(c.date),
     vehicle(c.truck),
     '',

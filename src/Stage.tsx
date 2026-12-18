@@ -117,7 +117,7 @@ export function Stage({
         <img
           className="still"
           src={preview}
-          alt={isolated ? names[selected][0] : catalog[scene].name}
+          alt={isolated ? names[selected].name : catalog[scene].name}
         />
       )}
       <canvas
@@ -141,8 +141,8 @@ export function Stage({
             />
             <button
               onClick={() => select(part)}
-              title={names[part][0]}
-              aria-label={'Ver ' + names[part][0]}
+              title={names[part].name}
+              aria-label={'Ver ' + names[part].name}
             >
               {part + 1}
             </button>
@@ -206,7 +206,7 @@ export function Stage({
         {full && selected >= 0 ? (
           <button className="backSet" onClick={() => isolate(!isolated)}>
             <Scan />
-            {names[selected][0]} · {isolated ? 'Mostrar tudo' : 'Isolar'}
+            {names[selected].name} · {isolated ? 'Mostrar tudo' : 'Isolar'}
           </button>
         ) : mode === '3d' ? (
           <span>

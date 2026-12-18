@@ -1,4 +1,6 @@
 // Geometrias didáticas próprias, sem escala, tolerâncias ou aplicação comercial.
+import { legacy } from './domain/legacy.ts'
+import { catalog, originalSlot } from './catalog.ts'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -484,7 +486,13 @@ function pump() {
 }
 // Batch repeated ribs and fasteners per component to limit draw calls on mobile GPUs.
 export function assemble(id: number) {
-  const parts = [filter, intake, battery, drive, radiator, pump][id]()
+  const slot = originalSlot(id)
+  const raw = [filter, intake, battery, drive, radiator, pump][slot]()
+  const parts = catalog[id].items.map((item) => {
+    const part = raw[legacy[slot].parts.indexOf(item.id)]
+    part.userData.id = item.id
+    return part
+  })
   for (const part of parts) {
     const byMaterial = new Map<T.Material, T.BufferGeometry[]>()
     for (const child of part.children) {

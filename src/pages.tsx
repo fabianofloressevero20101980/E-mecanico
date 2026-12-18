@@ -16,9 +16,10 @@ import {
   Share2,
   X,
 } from 'lucide-react'
-import { asset, assess, catalog, groups, img, routes, symptoms, type Truck } from './catalog'
+import { asset, assess, catalog, groups, img, routes, routeFor, locate, type Truck } from './catalog'
 import { date, id, portable, report, vehicle, type Case } from './store'
 import type { Scenario } from './scenarios'
+import { identify } from './domain/vehicles'
 import { Stage } from './Stage'
 
 function PartPreview({ scene, part }: { scene: number; part: number }) {
@@ -33,14 +34,14 @@ function PartPreview({ scene, part }: { scene: number; part: number }) {
         <img src={img(scene, selected)} alt="" />
         <span>
           <small>{open ? 'Fechar visualização' : 'Ver peça em 3D · Exemplo'}</small>
-          <b>{item[0]}</b>
+          <b>{item.name}</b>
         </span>
         <ChevronRight />
       </button>
       {open && (
         <>
           <Stage {...{ scene, selected, select, isolated, isolate, exploded, explode }} />
-          <p>{item[1]}</p>
+          <p>{item.description}</p>
         </>
       )}
     </div>
@@ -78,7 +79,19 @@ export function Garage({
         {!edit && (
           <button
             className="primary"
-            onClick={() => set({ id: '', model: '', year: '', axle: '6x4', tag: '', motor: '' })}
+            onClick={() =>
+              set({
+                id: '',
+                origin: 'fleet',
+                make: '',
+                modelId: 'custom',
+                model: '',
+                year: '',
+                axle: '6x4',
+                tag: '',
+                motor: '',
+              })
+            }
           >
             <Plus />
             Adicionar veículo
@@ -90,7 +103,12 @@ export function Garage({
           className="panel editor"
           onSubmit={(e) => {
             e.preventDefault()
-            const saved = { ...edit, model: edit.model.trim(), id: edit.id || id() }
+            const saved = {
+              ...edit,
+              ...identify(edit.model),
+              model: edit.model.trim(),
+              id: edit.id || id(),
+            }
             if (!saved.model) return
             if (
               setTrucks(
@@ -252,25 +270,26 @@ export function Diagnosis({
   save: (c: Case) => void
   cancel: () => void
 }) {
-  const [step, advance] = useState(simulation ? (routes[initial][5] ? 3 : 2) : 0),
+  const [step, advance] = useState(simulation ? (routeFor(initial)!.critical ? 3 : 2) : 0),
     [symptom, setSymptom] = useState(initial)
   const [choice, answer] = useState(-1),
     [note, setNote] = useState('')
-  const route = routes[symptom]
-  const result = assess(symptom, choice)
+  const route = routeFor(symptom)
+  const result = assess(symptom, route?.choices[choice]?.id ?? 'unknown')
+  const link = locate(result.partId)
   const hypothesis = !result.risk && simulation?.possible[choice]
   const text = hypothesis || result.text
-  const response = route?.[1][choice] ?? (route && !route[5] ? 'Não sei informar' : '')
+  const response = route?.choices[choice]?.label ?? (route && !route.critical ? 'Não sei informar' : '')
   const hazard = 'Sinal de risco ou alerta desconhecido'
   function next(s: string) {
     setSymptom(s)
     answer(-1)
-    advance(!routes[s] || routes[s][5] ? 3 : 2)
+    advance(!routeFor(s) || routeFor(s)?.critical ? 3 : 2)
     window.scrollTo(0, 0)
   }
   function previous() {
     if (simulation) {
-      if (step === 2 || routes[initial][5] || symptom === hazard) cancel()
+      if (step === 2 || routeFor(initial)!.critical || symptom === hazard) cancel()
       else advance(2)
       return
     }
@@ -279,7 +298,7 @@ export function Diagnosis({
       return
     }
     if (step === 3 && symptom === hazard) advance(0)
-    else if ((step === 3 && route[5]) || step === 2) advance(1)
+    else if ((step === 3 && route?.critical) || step === 2) advance(1)
     else advance(step - 1)
   }
   function respond(n: number) {
@@ -347,15 +366,18 @@ export function Diagnosis({
           {step === 1 && (
             <>
               <h2>Qual foi o sintoma?</h2>
-              {groups.map((g, i) => (
+              {groups.map((g) => (
                 <div className="related" key={g}>
                   <h3>{g}</h3>
-                  {symptoms.slice(i * 4, i * 4 + 4).map((n) => (
-                    <button key={n} onClick={() => next(n)}>
-                      {n}
-                      <ChevronRight />
-                    </button>
-                  ))}
+                  {routes
+                    .filter((r) => r.group === g)
+                    .map((r) => r.name)
+                    .map((n) => (
+                      <button key={n} onClick={() => next(n)}>
+                        {n}
+                        <ChevronRight />
+                      </button>
+                    ))}
                 </div>
               ))}
             </>
@@ -363,13 +385,13 @@ export function Diagnosis({
           {step === 2 && (
             <>
               {!simulation && <small className="tag">{symptom}</small>}
-              <h2>{route[0]}</h2>
+              <h2>{route!.question}</h2>
               <p>
                 {simulation
                   ? 'Escolha uma resposta para ver como a orientação muda.'
                   : 'Escolha a opção que melhor descreve o ocorrido.'}
               </p>
-              {[...route[1], 'Não sei informar'].map((s, i) => (
+              {[...route!.choices.map((c) => c.label), 'Não sei informar'].map((s, i) => (
                 <button className="option" key={s} onClick={() => respond(i)}>
                   {s}
                   <ChevronRight />
@@ -395,15 +417,15 @@ export function Diagnosis({
               {!result.risk && (
                 <p>{response}. Esta triagem não determina a causa nem autoriza a circulação.</p>
               )}
-              {result.scene >= 0 &&
+              {link.scene >= 0 &&
                 (simulation ? (
-                  <PartPreview scene={result.scene} part={result.part} />
+                  <PartPreview scene={link.scene} part={link.part} />
                 ) : (
                   <div className="relevant">
-                    <img src={img(result.scene, result.part)} alt="" />
+                    <img src={img(link.scene, link.part)} alt="" />
                     <div>
                       <small>Exemplo visual no catálogo</small>
-                      <b>{catalog[result.scene].items[result.part][0]}</b>
+                      <b>{catalog[link.scene].items[link.part].name}</b>
                     </div>
                   </div>
                 ))}
@@ -426,11 +448,13 @@ export function Diagnosis({
                     date: new Date().toISOString(),
                     truck,
                     symptom,
+                    symptomId: route?.id ?? 'hazard',
+                    choiceId: route?.choices[choice]?.id ?? 'unknown',
                     answer: response,
                     note: result.risk ? '' : note.trim(),
                     ...result,
                     text,
-                    simulated: !!simulation,
+                    simulated: !!simulation || truck.origin === 'demo',
                   })
                 }
               >
@@ -468,6 +492,7 @@ export function Records({
   view: (scene: number, part: number) => void
 }) {
   const c = history.find((h) => h.id === current)
+  const link = locate(c?.partId)
   const [filter, choose] = useState('')
   const [outcome, set] = useState('')
   const [editing, edit] = useState(false)
@@ -509,12 +534,12 @@ export function Records({
             <b>{c.risk ? 'Alerta de segurança' : 'Ponto a investigar'}</b>
             <p>{c.text}</p>
           </div>
-          {c.scene >= 0 && (
-            <button className="relevant" onClick={() => view(c.scene, c.part)}>
-              <img src={img(c.scene, c.part)} alt="" />
+          {link.scene >= 0 && (
+            <button className="relevant" onClick={() => view(link.scene, link.part)}>
+              <img src={img(link.scene, link.part)} alt="" />
               <div>
                 <small>Explorar em 3D · Exemplo</small>
-                <b>{catalog[c.scene].items[c.part][0]}</b>
+                <b>{catalog[link.scene].items[link.part].name}</b>
               </div>
               <ChevronRight />
             </button>

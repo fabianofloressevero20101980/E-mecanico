@@ -1,0 +1,81 @@
+// Ordinais congelados da versão 1. Nunca derivar da ordem de apresentação.
+export const legacy = [
+  {
+    id: 'filter',
+    parts: [
+      'filter.housing',
+      'filter.element',
+      'filter.cover',
+      'filter.seal',
+      'filter.clips',
+      'filter.inlet',
+      'filter.outlet',
+      'filter.indicator',
+    ],
+  },
+  {
+    id: 'intake',
+    parts: [
+      'intake.compressor',
+      'intake.hot-hose',
+      'intake.coupling',
+      'intake.clamp',
+      'intake.cooler',
+      'intake.cold-hose',
+      'intake.gasket',
+      'intake.map',
+    ],
+  },
+  {
+    id: 'battery',
+    parts: [
+      'battery.cell',
+      'battery.tray',
+      'battery.brace',
+      'battery.positive',
+      'battery.negative',
+      'battery.supply',
+      'battery.ground',
+      'battery.distribution',
+    ],
+  },
+  {
+    id: 'drive',
+    parts: [
+      'drive.starter',
+      'drive.solenoid',
+      'drive.flange',
+      'drive.alternator',
+      'drive.pulley',
+      'drive.belt',
+      'drive.tensioner',
+      'drive.plug',
+    ],
+  },
+  {
+    id: 'radiator',
+    parts: [
+      'radiator.core',
+      'radiator.upper',
+      'radiator.lower',
+      'radiator.reservoir',
+      'radiator.cap',
+      'radiator.level',
+      'radiator.shroud',
+      'radiator.fan',
+    ],
+  },
+  {
+    id: 'pump',
+    parts: [
+      'pump.rotor',
+      'pump.gasket',
+      'pump.housing',
+      'pump.thermostat',
+      'pump.seal',
+      'pump.sensor',
+      'pump.plug',
+      'pump.return',
+    ],
+  },
+]
