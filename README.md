@@ -1,62 +1,76 @@
-# Eixo 3D
+# Eixo 3D Pro 2.0 · Beta
 
-Aplicativo web progressivo em português para explorar seis conjuntos mecânicos e organizar um relato para a oficina. Esta versão de demonstração usa peças genéricas sem escala e regras locais de triagem. Não há laudo, compatibilidade por chassi, indicação de compra ou autorização para continuar uma viagem.
+Plataforma web para treinamento mecânico e registro local de manutenção de caminhões. A primeira tela é o painel da frota. A instalação nova abre com o **Iveco S-Way em demonstração**. O catálogo reúne 48 peças ilustrativas, 6 conjuntos e 12 fluxos de triagem por respostas estruturadas.
 
-## Executar
+**Segurança** — Use o aplicativo apenas com o veículo parado em lugar seguro. Alertas de risco interrompem a triagem. Um relatório ou uma ordem encerrada não autoriza a circulação. Nenhuma função comanda o veículo. As referências de física e a identificação comercial do modelo estão em [Fundamentos e limites](docs/MECANICA.md).
 
-O pacote inclui o projeto e a pasta dist compilada. Para trabalhar com o código, use Node.js 24 e npm.
+## Como experimentar
+
+1. No painel, selecione a frente do caminhão e toque em **Simular**. A bancada abre o circuito de arrefecimento. Varie o fluxo frontal, avance cinco passos e compare as leituras de ventilação, bomba e válvula.
+2. Em **Desafio de diagnóstico**, execute dois ou mais ensaios, selecione a hipótese e a evidência principal. A correção mostra a relação entre o resultado e a peça em 3D. No celular, o menu **Mais** também dá acesso à bancada e aos três casos guiados.
+3. No **Catálogo 3D**, alterne as vistas montada e explodida, isole uma peça e abra um sintoma. Em **Histórico**, registre o desfecho ou baixe o relato. A triagem não interpreta o texto livre.
+4. Na **Garagem**, adicione um veículo e escolha o perfil. Exemplos e veículos cadastrados têm indicadores separados. Use apenas informações de teste ou desidentificadas. Você pode importar uma foto autorizada e marcar as regiões mecânicas.
+5. Em **Checklist**, personalize o modelo, indique a quilometragem e classifique cada observação. Descreva as irregularidades e anexe imagens. Em **Prontuário**, abra a inspeção, gere uma OS, registre peças e mão de obra e encerre com um desfecho. O painel soma custos de ordens encerradas em reais.
+6. Em **Modelos 3D**, abra um arquivo GLB ou glTF 2.0 confiável, autocontido, de até 25 MB. O visor é temporário e local. O carregamento mostra progresso da leitura e prepara a cena sob demanda. A cena aparece depois da análise integral do arquivo.
+
+## Desenvolvimento
+
+Use Node.js 24 e npm. O desenvolvimento ocorre em `feature/eixo-pro-v2`.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Para testar a experiência instalável, gere a versão de produção e inicie a prévia.
+Para testar a instalação da versão normal, gere o pacote e inicie a prévia local.
 
 ```sh
 npm run build
 npm run preview -- --host 127.0.0.1 --port 3000 --strictPort
 ```
 
-Acesse http://127.0.0.1:3000 no mesmo computador. Para acesso no celular, sirva o conteúdo da pasta dist na raiz de uma origem HTTPS exclusiva. Abrir o arquivo index.html diretamente não carrega os módulos nem o cache offline. Vite preview é apenas um servidor de teste. Em produção, use hospedagem estática com HTTPS e revalidação de sw.js e index.html.
+Acesse http://127.0.0.1:3000 no mesmo computador. Para uso no celular, sirva o conteúdo na raiz de uma origem HTTPS exclusiva, com revalidação de `index.html` e `sw.js`. Vite preview serve apenas para testes. Para acesso privado, use um provedor com controle de acesso. Não há autenticação própria nesta beta. A hospedagem do código no GitHub não instala o aplicativo.
 
-O primeiro acesso depende de conexão. Quando o navegador instalar o service worker, as telas, ilustrações e modelos ficam no cache local enquanto houver espaço e permissão. No Android, abra o menu do navegador e use Instalar aplicativo. No Safari do iPhone, use Compartilhar e Adicionar à Tela de Início. A opção depende do sistema, do navegador e da sessão. O link privado do ambiente de desenvolvimento não é uma publicação em loja.
+| Comando | Resultado | Dados |
+| --- | --- | --- |
+| `npm run build` | `dist/` | Frota e demonstração separadas por origem do registro |
+| `npm run build:teste` | `dist-teste/` | Todos os cadastros são de demonstração em armazenamento separado |
+| `npm run build:local` | `dist-teste-local/Eixo-3D-Teste.html` | Cópia portátil em memória quando aberta como arquivo local |
 
-## Versão de teste
+Na versão web, aguarde a primeira carga online e a instalação do service worker antes de desconectar. A disponibilidade offline depende da quota do navegador. Use **Instalar aplicativo** no Android ou **Compartilhar → Adicionar à Tela de Início** no Safari do iPhone quando disponível. Para testar sem servidor, abra o HTML portátil em um navegador que execute JavaScript em arquivos locais. Alguns visualizadores móveis bloqueiam esse recurso. Fechar ou recarregar a cópia portátil descarta a sessão. Exporte os relatos e as ordens desejados antes de sair.
 
-Execute `npm run build:teste` e sirva `dist-teste` na raiz de uma origem HTTPS exclusiva. O aplicativo abre no simulador. A garagem e o histórico usam chaves próprias. A compilação normal continua abrindo no catálogo.
+## Validação reproduzível
 
-Escolha Perda de força, Partida lenta ou Temperatura alta. Toque em Iniciar simulação. Nos dois primeiros casos, experimente respostas diferentes e abra a peça ilustrativa no resumo. O alerta de temperatura leva diretamente à orientação de segurança. Ao salvar o caso, o histórico e o arquivo exportado identificam a simulação. O contador considera casos distintos salvos, mesmo que o usuário repita um deles.
+Execute os builds normal e portátil antes das suítes de navegador. As compilações executam TypeScript sem emissão. Os testes usam Playwright, Chromium instalado e perfis temporários. Configure `CHROMIUM` se o executável estiver fora de `/usr/bin/chromium`. Os testes web iniciam e encerram prévias próprias em loopback nas portas 3491 e 3492. `QA_DIR` altera o destino de capturas web.
 
-Para gerar uma cópia independente, execute `npm run build:local` e abra `dist-teste-local/Eixo-3D-Teste.html` em um navegador que execute JavaScript em arquivos locais. Imagens, fontes e modelos estão incluídos. Nesta cópia, os dados duram somente até fechar ou recarregar a aba. Baixe os relatos que quiser guardar. O visualizador de arquivos de alguns celulares não executa aplicativos HTML.
+```sh
+npm test
+npm run build
+npm run build:teste
+npm run build:local
+npm run test:pro
+npm run test:ui
+npm run test:local
+```
 
-Após compilar a cópia independente, use `npm run test:local` para exercitar o HTML em memória no Chromium offline. O teste usa dimensões de tela de 320 a 1440 pixels e verifica os três casos, os alertas, o download, a seleção de peças, a rotação e a alternativa 2D.
+- **Domínio e integração** cobrem geometria, IDs, migração interrompida, risco, inspeções, ordens, custos, evolução de falhas e desafios.
+- **Pro** cobre painel, idiomas, temas, conflito de edição em duas abas, checklist, fotos, OS, cache offline, importação dos dois formatos, recursos externos e desafio.
+- **Interface original** cobre os seis conjuntos, busca, câmera, seleção de peças, garagem, histórico, triagem e alternativa 2D.
+- **Portátil** executa o HTML em memória no Chromium desconectado com interação por toque. Verifica os três casos, a exportação e a ausência de requisições HTTP. O teste não atesta compatibilidade com gerenciadores de arquivos de celulares.
 
-## Roteiro de demonstração
+## Código e dados
 
-1. Em Catálogo 3D, selecione o marcador 2 do filtro de ar, isole o elemento filtrante e gire a peça. Volte ao conjunto e alterne as duas vistas.
-2. Em Garagem, edite um exemplo ou cadastre um caminhão. O cadastro identifica o relato. A geometria ilustrativa permanece a mesma para todos os veículos.
-3. Em Diagnóstico, com o veículo parado em local seguro, simule perda de força em subida. Registre uma observação fictícia. Salve, baixe o texto e abra o elemento filtrante a partir do relato.
-4. Em Histórico, registre o desfecho, reabra o caso e confira se o texto do motorista foi mantido. A exclusão de um veículo mantém os relatos já salvos.
-5. Simule um alerta crítico, como temperatura alta. A tela deve priorizar assistência e não sugerir componentes para troca.
+| Módulo | Responsabilidade |
+| --- | --- |
+| `src/domain` | Identidade de veículos, tabela congelada da versão 1, migração, rotas, regras de risco e integridade do prontuário |
+| `src/catalog.ts`, `mechanics.ts`, `viewer.ts`, `Stage.tsx` | Catálogo, geometria procedural, câmera, seleção e alternativa em imagens locais |
+| `src/models` | Leitura sob demanda, validação de origem dos recursos e exibição de arquivos GLB/glTF |
+| `src/simulation` | Motor puro, exercícios, bancada e fundamentos de física |
+| `src/fleet` | Painel, fotos marcadas, inspeções, custos, OS e prontuário |
+| `src/ui` | Navegação responsiva, tema e idioma |
+| `src/platform` | IndexedDB, preparação de imagens e interfaces para serviços futuros |
+| `src/main.tsx`, `pages.tsx`, `Trial.tsx`, `store.ts` | Composição, garagem, fluxos guiados, histórico e preferências |
 
-## Dados e limitações
+O primeiro acesso na mesma origem e perfil copia registros v1 para chaves v2 sem excluir os originais. A garagem, preferências e relatos usam localStorage. Inspeções, modelos de checklist, fotos e ordens usam IndexedDB com validação da revisão antes de gravar. A proteção contra conflito entre abas se limita ao diário IndexedDB. Todos os dados são locais. Não há conta, criptografia adicional, cópia de segurança automática ou sincronização remota. Limpar os dados do site pode apagar registros. Outros usuários do mesmo perfil podem vê-los. Evite imagens que mostrem rostos, placas e documentos.
 
-- As informações ficam no armazenamento local do navegador, sem conta, criptografia adicional, sincronização ou servidor de dados. Quem usar o mesmo perfil poderá acessá-las. Use dados fictícios ou desidentificados. Limpar os dados do site apaga garagem e histórico. A exportação depende de ação do usuário.
-- Os 12 fluxos consideram as respostas estruturadas, sem analisar o texto livre. O botão de risco interrompe a triagem. Não há monitoramento automático de movimento, telemetria, diagnóstico por IA ou conexão ao caminhão.
-- Visão 3D em WebGL 2 com alternativa em imagens locais. Peças, fotografias ilustrativas e posições são recursos de demonstração. As vistas não são uma ordem de desmontagem. Partida e alternador aparecem juntos para comparação.
-- Para uso operacional, priorizar licença da documentação e geometria, revisão por profissional habilitado e validação de duas variantes físicas. Manter as referências de compra desativadas enquanto houver dúvida.
-- O equipamento e o sistema operacional podem limitar WebGL, instalação e uso offline. O piloto precisa testar celulares reais, consumo de memória e desempenho sob carga.
-
-## Organização
-
-- src/mechanics.ts cria as peças com geometria paramétrica e agrupa malhas por material.
-- src/viewer.ts e src/Stage.tsx tratam câmera, seleção, isolamento e posicionamento dos marcadores.
-- src/catalog.ts reúne nomes, apelidos, funções e regras. src/pages.tsx implementa diagnóstico, garagem e histórico. src/store.ts guarda dados e monta o relatório.
-- scripts/offline.mjs gera o service worker versionado após a compilação. public/pecas contém as ilustrações previamente geradas.
-
-## Verificação
-
-Execute npm test para validar o inventário e as regras. Com a prévia na porta 3000, execute npm run test:ui em um ambiente com Chromium. Os testes usam Playwright e um perfil temporário. A variável CHROMIUM permite informar o caminho do executável e QA_DIR define a pasta de capturas. A rotina testa a seleção por marcador, busca, seis conjuntos, navegação, download, edição de caso, persistência offline, alertas e alternativa 2D. Para reconstruir as miniaturas após alterar uma geometria, execute npm run render antes de npm run build.
-
-As licenças de bibliotecas e fontes distribuídas constam em AVISOS.txt.
+O script `scripts/offline.mjs` prepara o cache versionado. Para reconstruir as miniaturas após uma alteração geométrica, use `npm run render` antes do build. Licenças de bibliotecas e fontes estão em [AVISOS.txt](AVISOS.txt). Consulte o [diário de alterações](docs/EVOLUCAO.md) e o [relatório da implementação](docs/RELATORIO.md).

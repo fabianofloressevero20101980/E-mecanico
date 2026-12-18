@@ -33,3 +33,7 @@ O formulário aguarda o processamento das fotos e recupera itens padrão removid
 Na bancada, o desafio esconde uma falha e exige duas medições distintas, uma hipótese e a escolha da evidência. Na admissão, o aluno compara perda no filtro, retenção do ar e desvio do sinal. Na partida, compara queda na fonte e no retorno. No circuito térmico, compara ventilação, circulação e abertura da válvula. Cada ensaio do desafio parte da mesma condição e varia a demanda ou o fluxo de ar frontal. A correção explica a diferença e abre a peça correspondente no modelo 3D. A bancada livre acumula efeitos ao avançar. A referência elétrica começa com reserva cheia. O exercício injeta uma falha por vez, sem ruído e sem combinações de defeitos.
 
 O texto “Como interpretar os índices” explica as premissas localmente e aponta para fontes de física geral. O código de treinamento não importa persistência. Os testes cobrem as oito assinaturas, evidência insuficiente, hipótese alternativa, retomada de migração interrompida e os dois formatos de modelo.
+
+## Entrega da beta
+
+A documentação de uso passa a descrever o painel como entrada das três versões. O relatório separa a cobertura de cada módulo, a evidência de testes, as limitações e os próximos passos. A nota de mecânica associa cada hipótese ao ensaio correspondente e lista as fontes públicas consultadas. Os arquivos das fontes externas, fotos de usuários, capturas de teste e builds não integram a branch.
